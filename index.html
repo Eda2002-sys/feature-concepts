@@ -274,7 +274,7 @@
   .vtitle span { color: #8f95a3; font-weight: 600; }
   .sndb { all: unset; cursor: pointer; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #383b41; color: #c9cde0; font-weight: 700; font-size: 13px; flex: none; display: inline-flex; align-items: center; }
   .vmain { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
-  .stage { position: relative; min-height: 0 !important; height: auto !important; overflow: hidden; display: block; }
+  .stage { position: relative; min-height: 0 !important; height: auto !important; overflow: hidden; overflow: clip; display: block; }
   .device { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #bd { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(28px) brightness(.42) saturate(1.15); pointer-events: none; }
   .side { min-height: 0; overflow-y: auto; border-left: 1px solid #26292e; background: #17181c; padding: 16px 16px 24px; }
@@ -329,6 +329,7 @@
   }
   @media (max-width: 380px) { .cards { grid-template-columns: 1fr; } .pv { aspect-ratio: 16 / 9; } }
   .cland { white-space: nowrap; }
+  @media (orientation: landscape) { .cland { display: none; } }
   body.shot { background: #fff; }
   body.shot .home, body.shot .topbar, body.shot .side, body.shot .demobar, body.shot #bd { display: none !important; }
   body.shot .view { position: static; display: block; background: #fff; }
@@ -1332,6 +1333,8 @@ function showHome() { leave(); fromHome = false; $("#view").hidden = true; $("#h
 function showView() { $("#home").hidden = true; $("#view").hidden = false; render(); }
 function route() { if (fromHash()) showView(); else showHome(); }
 addEventListener("hashchange", route);
+// the stage clips the game; it must never scroll (focus or a scrollIntoView on a game element would shift the game under the top bar)
+$("#stage").addEventListener("scroll", e => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
 addEventListener("resize", fit);
 if (window.visualViewport) visualViewport.addEventListener("resize", () => fit());
 addEventListener("orientationchange", () => setTimeout(fit, 250));
