@@ -220,6 +220,10 @@
   .final .big { font-weight: 800; font-size: 17px; margin: 10px 0 6px; } .final .big b { font-family: "Lilita One"; font-size: 22px; }
   .final .hint { font-size: 12px; opacity: .75; margin: 2px 0 10px; line-height: 1.35; }
   .final .cbtn { all: unset; cursor: pointer; display: inline-flex; min-width: 150px; min-height: 46px; padding: 0 18px; border-radius: 26px; font-size: 22px; justify-content: center; }
+  /* game card buttons keep the game's own lettering: white, outlined, centered */
+  .final button.cbtn { align-items: center; color: #fff; paint-order: stroke fill; line-height: 1; }
+  .final.cc button.cbtn { font-family: Pacifico, cursive; -webkit-text-stroke: 3px #b3104f; text-shadow: 0 2px 0 #8a0b3c; padding-bottom: 4px; }
+  .final.gs button.cbtn { font-family: "Lilita One"; -webkit-text-stroke: 3px #1d6b17; text-shadow: 0 2px 0 #135010; }
   .final.cc .cbtn { background: linear-gradient(#ff7ab8, #f0428f 55%, #d42a7a); box-shadow: 0 4px 0 #a3125a; }
   .final.gs .cbtn { background: linear-gradient(#7be05f, #2f9e2a); box-shadow: 0 4px 0 #1d6b17; }
   .blk.aimed img { filter: brightness(1.22) drop-shadow(0 0 4px #fff) drop-shadow(0 0 7px #fff36b); }
