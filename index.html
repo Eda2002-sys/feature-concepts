@@ -7,7 +7,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <title>Feature Concepts · Eda Şahin · Peak case</title>
-<meta name="claude:search" content="Playable product concepts that put two Toon Blast features, a one hour free lives race and Cannon Fest, inside Candy Crush Saga and Gardenscapes. Tap through each flow on a phone or desktop and watch the analytics events the A/B test would log. Built as a mobile game mock-up on screens from real play." />
 <link data-keep href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet" />
 <style>@font-face {
   font-family: 'Lilita One';
@@ -1125,7 +1124,7 @@ function raceCC(screen) {
   go("A"); core.tick(0);
   if (SHOT === "cc-race") { core.join(); go("C"); core.R.t = 120; core.R.rt = 540; lb.set([14, 11, 17, 6, 9]); core.tick(0); }
   if (SHOT === "cc-race-a") { go("A"); }
-  $("#how").innerHTML = "<b>Candy Crush.</b> You failed the same level twice and are at 0 lives inside Deep Dive Dash, the game's 30 minute race of 5. Only now does the race tile offer Toon Blast's free hour. <b>Start</b> keeps your place and your race clock (26 minutes left) and starts a separate 60 minutes of unlimited lives; lives keep refilling underneath. Play levels (the Play button stands in for the saga map), win or lose them with the buttons, and use <b>Wait 10 minutes</b> to reach the race end (final ranking and prize) and then the end of the free hour. A level started in the hour stays free; points count only while the race runs.";
+  $("#how").innerHTML = "<b>Candy Crush.</b> You are at 0 lives after at least two fails on the same level, inside Deep Dive Dash, the game's 30 minute race of 5. Only now does the race tile offer Toon Blast's free hour. <b>Start</b> keeps your place and your race clock (26 minutes left) and starts a separate 60 minutes of unlimited lives; lives keep refilling underneath. Play levels (the Play button stands in for the saga map), win or lose them with the buttons, and use <b>Wait 10 minutes</b> to reach the race end (final ranking and prize) and then the end of the free hour. A level started in the hour stays free; points count only while the race runs.";
 }
 
 let fxCache = null;
@@ -1231,7 +1230,7 @@ function raceGS(screen) {
   }
   go("A"); core.tick(0);
   if (SHOT === "gs-race-b") { card.remove(); dim.remove(); start.onclick && 0; core.join(); lb = leaderboard(sA, box(250, 92, 300, 262), { panel: "background:#fff3d6;border:4px solid #f08a24;box-shadow:0 5px 0 #b45a10, 0 10px 20px rgba(0,0,0,.35);", headH: 34, head: "background:linear-gradient(#5fd14a,#2f9e2a);font-family:'Lilita One';color:#fff;font-size:17px;text-shadow:0 2px 0 #1d6b17;", title: "Power-Up Party", rowH: 24, rowCss: "background:#ffe4b0;color:#5b3412;margin:0 7px;border-radius:9px;", me: "background:#fff;color:#5b3412;margin:0 7px;border-radius:9px;box-shadow:0 0 0 2px #3fbf45;", rk: "#c08a5a" }); lb.set([12, 9, 15, 4, 7]); sA.appendChild(el("div", "abs gs-text", box(250, 356, 300, 24) + `font-size:${N(15)};-webkit-text-stroke-width:2px`, "Players 2 to 5 are simulated")); core.R.t = 120; core.tick(0); }
-  $("#how").innerHTML = "<b>Gardenscapes.</b> You failed a Hard level twice and are at 0 lives, so a new race card shows. <b>Start</b> opens a race of 5 and an hour of unlimited lives together; the race scores power-ups set off, the game's own chain loop. Lives keep refilling underneath. Tap the level button, win or lose with the buttons, and use <b>Wait 10 minutes</b> to reach the end: final ranking, prize, and normal lives again. Close the card to see the out of lives path instead.";
+  $("#how").innerHTML = "<b>Gardenscapes.</b> You are at 0 lives after at least two fails on the same Hard level, so a new race card shows. <b>Start</b> opens a race of 5 and an hour of unlimited lives together; the race scores power-ups set off, the game's own chain loop. Lives keep refilling underneath. Tap the level button, win or lose with the buttons, and use <b>Wait 10 minutes</b> to reach the end: final ranking, prize, and normal lives again. Close the card to see the out of lives path instead.";
 }
 
 /* ======================= FEATURE 2: CANNON ======================= */
