@@ -206,6 +206,8 @@
   .cc-mini { font-family: "Source Sans 3"; font-weight: 700; color: #fff; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.45); white-space: nowrap; }
   .simtag { display: grid; place-items: center; border-radius: 999px; background: rgba(20,10,30,.72); color: #fff; font-family: "Source Sans 3"; font-weight: 800; z-index: 20; white-space: nowrap; padding: 0 10px; }
   .gs-x { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff7b6b, #d8322a); border: 3px solid #fff; color: #fff; font-family: "Lilita One"; box-shadow: 0 3px 0 #8a1a14; }
+  #screen .final button.cbtn.alt {background:none;box-shadow:none;color:inherit;text-shadow:none;-webkit-text-stroke:0;font:800 17px "Source Sans 3",sans-serif;text-decoration:underline;text-underline-offset:3px}
+  .final .cbtn:focus-visible {outline:3px solid #2555bf;outline-offset:4px}
   .final { width: min(86%, 330px); border-radius: 22px; padding: 16px 16px 14px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
   .final.cc { background: linear-gradient(#fff4f8, #ffd9ea); border: 4px solid #fff; outline: 3px solid #f0428f; color: #5a2a3a; }
   .final.gs { background: #fff3d6; border: 4px solid #f08a24; box-shadow: 0 6px 0 #b45a10, 0 18px 40px rgba(0,0,0,.45); color: #5b3412; }
@@ -390,6 +392,7 @@
   .srow { display: flex; gap: 8px; margin: 0 0 12px; }
   .srow button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 10px; border-radius: 10px; background: #2a2c31; color: #fff; font-weight: 800; font-size: 13.5px; }
   #bdc { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
+  body.mob.edge .stage:has(.final) #bdc {filter:brightness(.47)}
   body.mob.edge #bdc { display: block; } body.mob.edge #bd { opacity: 0; }
   body.rot90 .sheet { max-height: 80vw !important; }
   .stage.fillw { overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
@@ -751,14 +754,16 @@ function fxLayer(root) {
   const W = root.offsetWidth, H = root.offsetHeight, dpr = Math.min(4, Math.max(2, (window.devicePixelRatio || 1) * Math.max(1, ZX, ZY)));
   c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
   const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
-  const parts = []; let on = false;
-  function run() { if (!on) { on = true; RAF(tick); } }
-  function tick() {
+  const parts = []; let on = false, lastFrame=0;
+  function run() { if (!on) { on = true; lastFrame=performance.now(); RAF(tick); } }
+  function tick(now) {
+    const dt=Math.min(4,Math.max(.1,(now-lastFrame)*.06)); lastFrame=now;
     ctx.clearRect(0, 0, W, H);
     for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i]; p.t += 1;
+      const p = parts[i]; p.t += dt;
       if (p.t < 0) continue;
-      p.vy += p.g || 0; p.x += p.vx || 0; p.y += p.vy || 0; p.vx *= p.drag ?? .985; p.vy *= p.dragY ?? 1; p.rot += p.vr || 0;
+      p.vy += (p.g || 0)*dt; p.x += (p.vx || 0)*dt; p.y += (p.vy || 0)*dt;
+      p.vx *= (p.drag ?? .985)**dt; p.vy *= (p.dragY ?? 1)**dt; p.rot += (p.vr || 0)*dt;
       const k = p.t / p.life, a = Math.max(0, 1 - k);
       if (k >= 1) { parts.splice(i, 1); continue; }
       ctx.save(); ctx.globalCompositeOperation = p.add ? "lighter" : "source-over";
@@ -928,23 +933,23 @@ function finalCard(screen, land, lb, onCollect) {
   const rows = lb.rows().map((p, i) => `<div class="fr${p.me ? " me" : ""}"><span class="rk" style="background:${["#f5b400", "#9aa7b8", "#d4803a", "#b7a3b0", "#b7a3b0"][i]}">${i + 1}</span><span class="nm">${p.n}</span><span class="sc">${p.s}</span></div>`).join("");
   const card = el("div", "final " + (land ? "gs" : "cc") + " popin");
   card.innerHTML = land
-    ? `<div class="gs-title" style="font-size:24px;line-height:1.2">Race over!</div><div class="gs-text" style="font-size:15px;margin:3px 0 4px">You finished #${rank}</div>${rows}<div class="rw">${reward}</div><div class="hint">Simulated rivals and prizes</div><button class="gs-btn cbtn">Collect</button>`
-    : `<div class="cc-title" style="font-size:34px;line-height:1.25">Race over!</div><div class="cc-body" style="font-size:18px;margin:4px 0 8px">You finished #${rank}</div>${rows}<div class="rw">${rank <= 3 ? `<img src="${IMG("cc-chest")}">` : ""}${reward}</div><div class="hint">Simulated rivals and prizes</div><button class="cc-btn cbtn">Collect</button>`;
+    ? `<div class="gs-title" style="font-size:24px;line-height:1.2">Race over!</div><div class="gs-text" style="font-size:15px;margin:3px 0 4px">You finished #${rank}</div>${rows}<div class="rw">${reward}</div><div class="hint">Simulated rivals and prizes</div><button class="gs-btn cbtn">${rank <= 3 ? "Collect" : "Continue"}</button>`
+    : `<div class="cc-title" style="font-size:34px;line-height:1.25">Race over!</div><div class="cc-body" style="font-size:18px;margin:4px 0 8px;color:#732248;text-shadow:none">You finished #${rank}</div>${rows}<div class="rw">${rank <= 3 ? `<img src="${IMG("cc-chest")}">` : ""}${reward}</div><div class="hint">Simulated rivals and prizes</div><button class="cc-btn cbtn">${rank <= 3 ? "Collect" : "Continue"}</button>`;
   wrap.appendChild(card);
   if (rank <= 3) { SFX.fanfare(); fxLayerOnce(screen).confetti(screen.clientWidth); } else SFX.ding();
   card.querySelector(".cbtn").onclick = () => { if (rank <= 3) { track("reward_granted", { source: "race", rank, reward: rewardKey(reward) }); stat("rewards"); } wrap.remove(); onCollect(); };
 }
 // A small in-game card with one or two buttons, in the game's own style; used for "No life lost!" and "Out of cannonballs".
 function gameCard(screen, land, o) {
-  const wrap = el("div", "abs cardwrap", "inset:0;z-index:80;background:rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
+  const wrap = el("div", "abs cardwrap", "inset:0;z-index:80;background:rgba(20,8,30,.5);box-shadow:0 0 0 1200px rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
   const card = el("div", "final " + (land ? "gs" : "cc") + " popin");
   card.innerHTML = (land ? `<div class="gs-title" style="font-size:24px;line-height:1.2">${o.title}</div>` : `<div class="cc-title" style="font-size:32px;line-height:1.25">${o.title}</div>`) + (o.icon ? `<img src="${o.icon}" class="bob" style="height:64px;margin:6px auto 2px;display:block">` : "") + `<div class="hint" style="font-size:14px">${o.body}</div>`;
-  o.buttons.forEach((b, i) => { const bt = el("button", (land ? "gs-btn" : "cc-btn") + " cbtn" + (i ? " alt" : ""), i ? "margin-top:8px;opacity:.9;transform:scale(.92)" : "", b.label); bt.onclick = () => { wrap.remove(); b.on && b.on(); }; card.appendChild(bt); });
+  o.buttons.forEach((b, i) => { const bt = el("button", (land ? "gs-btn" : "cc-btn") + " cbtn" + (i ? " alt" : ""), i ? "margin-top:6px" : "", b.label); bt.onclick = () => { wrap.remove(); b.on && b.on(); }; card.appendChild(bt); });
   wrap.appendChild(card); return wrap;
 }
 function outOfLives(screen, land, core, onClose) {
   track("out_of_lives_shown", { next_life_in_s: Math.round(core.R.next), refill_price: land ? "900_coins" : "gold_bars" });
-  const wrap = el("div", "abs", "inset:0;z-index:80;background:rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
+  const wrap = el("div", "abs", "inset:0;z-index:80;background:rgba(20,8,30,.5);box-shadow:0 0 0 1200px rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
   const card = el("div", "final " + (land ? "gs" : "cc") + " popin");
   card.innerHTML = (land ? `<div class="gs-title" style="font-size:24px;line-height:1.2">Out of lives</div>` : `<div class="cc-title" style="font-size:32px;line-height:1.25">Out of lives</div>`) +
     `<div class="big">Next life in <b class="nl">${mmss(Math.round(core.R.next))}</b></div><div class="hint">${land ? "Refill: 900 coins (not part of the demo)" : "Refill: gold bars (not part of the demo)"}. Use the <b>10 minute wait</b> button to let lives refill.</div><button class="${land ? "gs-btn" : "cc-btn"} cbtn">OK</button>`;
@@ -1437,14 +1442,25 @@ function cannon(outer, g) {
       col.forEach((b, i) => {
         const from = pos(b).y; b.r = i; const to = pos(b).y;
         if (instant || from === to) { place(b); return; }
-        const t0 = performance.now(), d = 260 + (from - to) * 1.2;
-        (function step(now) { const t = Math.min(1, (now - t0) / d); const e = t < .8 ? (t / .8) ** 2 : 1 - Math.sin((t - .8) / .2 * Math.PI) * .06; place(b, from + (to - from) * Math.min(1, e)); if (t < 1) RAF(step); else { place(b); b.el.animate([{ transform: b.el.style.transform + " scale(1.08,.9)" }, { transform: b.el.style.transform }], { duration: 160 }); } })(t0);
+        const fall = to - from, heavy = b.src === "gs-crate";
+        const duration = Math.sqrt(fall / (C*K)) * 165, delay = i*24;
+        const lift = Math.min(heavy ? 3 : 8, fall*.13);
+        const at = (y, sx=1, sy=1) => `translate(${pos(b).x}px,${y}px) scale(${sx},${sy})`;
+        place(b);
+        b.el.animate([
+          {transform:at(from),easing:"cubic-bezier(.33,0,.67,.34)"},
+          {transform:at(to),offset:duration/(duration+165)},
+          {transform:at(to+1.5,1.08,.925),offset:(duration+32)/(duration+165),easing:"ease-out"},
+          {transform:at(to-lift,.98,1.02),offset:(duration+94)/(duration+165),easing:"ease-in"},
+          {transform:at(to)}
+        ],{duration:duration+165,delay,fill:"backwards"});
+        if (!i) later(()=>contact(ctr(b).x,to+C*K,b.src),duration);
       });
     }
   }
   function hud() {
     const left = blocks.filter(b => b.alive).length; leftEl.textContent = left; ballsEl.textContent = balls; stageEl.textContent = stage + "/" + STAGES;
-    const total = Math.max(1, blocks.length); bar.firstElementChild.style.width = Math.max(5, (1 - left / total) * 100) + "%"; stat("left", balls);
+    const total = Math.max(1, blocks.length); bar.firstElementChild.style.width = Math.max(0, (1 - left / total) * 100) + "%"; stat("left", balls);
   }
   const TINT = { "cc-blue": "#3fa0ff", "cc-green": "#4fd04f", "cc-orange": "#ff9a2e", "cc-purple": "#b04cff", "cc-swirl-w": "#ffffff", "cc-swirl-p": "#ff7fc0",
     "gs-crate": "#d9913f", "gs-apple": "#8fd14f", "gs-pear": "#ffd23f", "gs-grape": "#8a4cff", "gs-drop": "#3fc0ff" };
@@ -1466,20 +1482,48 @@ function cannon(outer, g) {
     const hits = willHit(gx, gy); hits.forEach(b => b.el.classList.add("aimed"));
     aimC.setAttribute("stroke", hits.length ? "#fff36b" : "#ffffff"); aimG.setAttribute("opacity", 1); aimP.setAttribute("opacity", 1);
   }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function contact(x,y,src) {
+    if (reduced) return;
+    const wood = src === "gs-crate";
+    fxF().burst(x,y-2,[TINT[src] || T.colors[0],wood ? "#ffe3a8" : "#fff"],5,
+      {speed:1.8,size:2.3,life:14,glow:!wood,g:.13});
+    const mark=el("div","abs",`left:${x-19}px;top:${y-4}px;width:38px;height:8px;border:2px solid ${wood?"#ffdf96":"#fff"};border-radius:50%;pointer-events:none;z-index:4`);
+    world.appendChild(mark);
+    mark.animate([{transform:"scale(.48)",opacity:.95},{transform:"scale(1.55)",opacity:0}],{duration:235,easing:"ease-out"}).onfinish=()=>mark.remove();
+  }
   function knock(b, ox, oy, k) {
-    b.alive = false; const p = pos(b), cc = ctr(b), dx = cc.x - ox, dy = cc.y - oy, d = Math.hypot(dx, dy) || 1;
-    const side = Math.abs(dx) < C * K * .2 ? (k % 2 ? 1 : -1) : Math.sign(dx);
-    let vx = side * (3.2 + Math.min(1, Math.abs(dx) / (R * K)) * 2.4) + (Math.random() - .5) * .6, vy = -1.6 - Math.random() * 1.4 + Math.min(0, dy / d) * 1.2, vr = side * (3 + k * .6);
-    let x = p.x, y = p.y, rot = 0, sq = .82, bounced = false;
-    const floor = (T.floorY - C) * K, left = ART.stand[0] * K - C * K * .5, right = ART.stand[2] * K - C * K * .5;
-    b.el.style.zIndex = 3; b.el.classList.remove("aimed");
-    (function step() {
-      vy += .45; x += vx; y += vy; rot += vr; vx *= .99; sq += (1 - sq) * .25;
-      if (!bounced && vy > 0 && y >= floor && x > left && x < right) { y = floor; vy = -vy * .32; vx = vx * .8 + Math.sign(vx) * 1.6; vr *= .6; bounced = true; sq = .78; fxF().smoke(x + C * K / 2, y + C * K, 2, SMOKE, { size: 7, life: 26 }); SFX.impact(0); }
-      b.el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sq},${2 - sq})`;
-      b.el.style.opacity = Math.max(0, 1 - Math.max(0, y - floor) / 420);
-      if (y < screen.clientHeight + 80 && x > -120 && x < screen.clientWidth + 120) RAF(step); else b.el.remove();
-    })();
+    b.alive=false;
+    const p=ctr(b), dx=p.x-ox, side=Math.abs(dx)<7 ? (k%2?1:-1) : Math.sign(dx);
+    const heavy=b.src==="gs-crate", radius=C*K/2, floor=T.floorY*K;
+    const vx=side*((heavy?154:196)+Math.min(85,Math.abs(dx)*2)+k%3*19);
+    const up=(heavy?116:159)+Math.max(0,oy-p.y)*.85+(k%3)*14;
+    const gravity=1510, h=Math.max(0,floor-radius-p.y);
+    const hit=(up+Math.sqrt(up*up+2*gravity*h))/gravity;
+    const landing=p.x+vx*hit, bounce=landing>ART.stand[0]*K && landing<ART.stand[2]*K;
+    const rebound=(gravity*hit-up)*(heavy ? .24 : .42), spin=side*(heavy?155:285);
+    b.el.classList.remove("aimed"); b.el.style.zIndex=3;
+    b.el.dataset.falling="1";
+    if(reduced){ b.el.animate([{opacity:1},{opacity:0}],140).onfinish=()=>b.el.remove();return; }
+    const shadow=el("div","abs",`width:36px;height:8px;top:${floor-5}px;left:-18px;background:radial-gradient(ellipse,#48153788,transparent 70%);pointer-events:none`);
+    world.prepend(shadow);
+    const start=performance.now();let touched=false;
+    RAF(function step(now){
+      const t=Math.max(0,(now-start)/1000), u=t-hit;
+      let x=p.x+vx*t, y=p.y-up*t+gravity*t*t/2, squash=0;
+      if(bounce && u>=0){
+        if(!touched){ touched=true;contact(landing,floor,b.src); }
+        x=landing+vx*u*.85;
+        y=floor-radius-rebound*u+gravity*u*u/2;
+        squash=.16*Math.max(0,1-u/.085);
+      }
+      const alpha=Math.max(0,Math.min(1,(.69-t)/.19,(floor+145-y)/95));
+      shadow.style.transform=`translateX(${x}px) scale(${Math.max(.35,1-(floor-y-radius)/160)})`;
+      shadow.style.opacity=bounce&&!touched?Math.max(0,1-(floor-y-radius)/125):0;
+      b.el.style.transform=`translate(${x-radius}px,${y-radius+radius*squash}px) scale(${1+squash},${1-squash}) rotate(${spin*(t-(bounce?Math.max(0,u)*.46:0))}deg)`;
+      b.el.style.opacity=alpha;
+      if(alpha>0) RAF(step); else {shadow.remove();b.el.remove();}
+    });
   }
   function wobble(b, dx, dy, k) {
     const base = b.el.style.transform, sx = 1 + k * .14, sy = 1 - k * .12;
@@ -1496,20 +1540,21 @@ function cannon(outer, g) {
     SFX.boom(); SFX.whoosh(.5);
     f.flash(m.x * K, m.y * K, 46 * K * 2.2, "#ffe9a8", 10).sparks(m.x * K, m.y * K, ["#fff", "#ffe08a", "#ffb03a"], 16, { dir: angle, spread: 1.1, speed: 9, len: 16, life: 16, g: .05 }).smoke(m.x * K, m.y * K, 9, land ? "#d9d2c0" : "#f3e2f0", { size: 16, up: 1.2, life: 60, spread: 18 });
     const ball = el("img", "abs", `width:${N(50)};height:${N(50)};left:0;top:0;z-index:40;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))`); ball.src = BALL; sc.appendChild(ball);
-    const t0 = performance.now(), dur = 540; let fr = 0;
+    const t0 = performance.now(), dur = 540; let trailAt = t0;
     (function step(now) {
       const t = Math.min(1, (now - t0) / dur), p = curve(m, gx, gy, t, pk), x = p.x * K, y = p.y * K;
       ball.style.transform = `translate(${x - 25 * K}px,${y - 25 * K}px) rotate(${t * 540}deg) scale(${1.18 - .3 * t})`; ball.style.zIndex = !land && p.y > ART.stand[1] && p.y < 800 ? 0 : 40;
-      ++fr;
-      if (fr % 3 === 0) f.smoke(x, y, 1, land ? "#ece4d0" : "#fbe6f6", { size: 7, up: 0, life: 26, spread: 2 });
+      if (now >= trailAt) { trailAt = now + 48; f.smoke(x, y, 1, land ? "#ece4d0" : "#fbe6f6", { size: 7, up: 0, life: 26, spread: 2 }); }
       if (t < 1) RAF(step); else { impact(gx, gy); drop(ball, x, y, p.x > (curve(m, gx, gy, .98, pk).x) ? 1 : -1); }
     })(t0);
   }
   function drop(ball, x, y, dir) {
-    let vx = -dir * 1.2, vy = -2.2, r = 0, sc2 = .88; ball.style.zIndex = 2;
-    (function st() { vy += .5; x += vx; y += vy; r += dir * 6;
-      ball.style.transform = `translate(${x - 25 * K}px,${y - 25 * K}px) rotate(${r}deg) scale(${sc2})`;
-      if (y < screen.clientHeight + 60) RAF(st); else ball.remove(); })();
+    ball.style.zIndex = 2;
+    const frames=Array.from({length:21},(_,i)=>{
+      const t=i/20;
+      return {transform:`translate(${x-25*K-dir*58*t}px,${y-25*K-76*t+220*t*t}px) rotate(${540+dir*205*t}deg) scale(${.88-.4*t})`,opacity:Math.min(1,(1-t)*2)};
+    });
+    ball.animate(frames,reduced?100:485).onfinish=()=>ball.remove();
   }
   function impact(gx, gy) {
     const x = gx * K, y = gy * K, f = fxF(), hitList = willHit(gx, gy), hits = hitList.length;
@@ -1518,21 +1563,25 @@ function cannon(outer, g) {
     later(() => {
       hitList.forEach((b, i) => { const { x: cx, y: cy } = ctr(b), col = TINT[b.src] || T.colors[0]; if (b.src === "gs-crate") SFX.crack(i); else SFX.thud(i); knock(b, x, y, i); });
       blocks.filter(b => b.alive).forEach(b => { const { x: cx, y: cy } = ctr(b), d = Math.hypot(cx - x, cy - y); if (d < R * K * 2.4) wobble(b, Math.sign(cx - x), Math.sign(cy - y), 1 - d / (R * K * 2.4)); });
-      quake(Math.min(5, 1.5 + hits * .5));
+      if (!reduced && hits) quake(Math.min(5, 1.5 + hits * .5));
       track("cannon_impact", { stage, pieces_knocked: hits });
       if (!hits) floatText(screen, x, y - 10, "Miss!", land ? "#5b3412" : "#7a0c3e");
       else if (hits >= 3) {
         const word = hits >= 6 ? (land ? "Smashing!" : "Divine!") : hits >= 4 ? (land ? "Great shot!" : "Delicious!") : (land ? "Nice!" : "Sweet!");
-        const w = el("div", land ? "abs gs-title" : "abs cc-title", `left:0;right:0;top:${(y / screen.clientHeight * 100 - 16).toFixed(1)}%;text-align:center;font-size:${N(land ? 50 : 48)};z-index:66;pointer-events:none;animation:popin .45s cubic-bezier(.2,1.6,.4,1) both`, word);
+        const w = el("div", land ? "abs gs-title" : "abs cc-title", `left:${land?"19%":"0"};right:${land?"51%":"0"};top:${land?"32%":"23.5%"};text-align:center;font-size:${N(land ? 50 : 48)};z-index:66;pointer-events:none;animation:popin .45s cubic-bezier(.2,1.6,.4,1) both`, word);
         sc.appendChild(w); later(() => { w.style.transition = "opacity .3s, transform .3s"; w.style.opacity = 0; w.style.transform = "translateY(-14px)"; }, 650); later(() => w.remove(), 1000);
         SFX.combo(hits); later(() => SFX.sparkle(), 120);
       }
     }, 60);
-    later(() => { settle(); hud(); busy = false; if (!blocks.some(b => b.alive)) clearStage(); else if (balls === 0) noBalls(); }, 380);
+    later(() => { settle(); hud(); }, 215);
+    later(() => {
+      if (!blocks.some(b => b.alive)) clearStage();
+      else { busy=false; if (!balls) noBalls(); }
+    }, hits ? 775 : 510);
   }
   function noBalls() {
     if (done || screen.querySelector(".cardwrap")) return;
-    gameCard(screen, land, { title: "Out of cannonballs", body: "In the game, every level you win pays one ball.", buttons: [{ label: "Win a level: +1 ball", on: () => { const w = [...$("#ctrl").children].find(b => /^Win/.test(b.textContent)); w && w.click(); } }, { label: "Later" }] });
+    gameCard(screen, land, { title: "Out of cannonballs", body: "Win a level to get one more shot. Your tower stays as it is.", buttons: [{ label: "Win a level: +1 ball", on: () => { const w = [...$("#ctrl").children].find(b => /^Win/.test(b.textContent)); w && w.click(); } }, { label: "Later" }] });
   }
   function addBall(why) { balls++; stat("earned"); hud(); if (TS.out === 1) { TS.out = 2; unguide(); } }
   function clearStage() {
@@ -1551,18 +1600,18 @@ function cannon(outer, g) {
     sc.appendChild(bn);
     if (!last) later(() => { const to = center(ballsEl, screen); fly(screen, BALL, { x: cx, y: cy + 40 }, to, 34, 650, () => { addBall(); fxF().burst(to.x, to.y, T.colors, 14, { speed: 3, glow: true }); floatText(screen, to.x, to.y - 14, "+1"); }); }, 1100);
     later(() => { bn.style.transition = "opacity .3s, transform .3s"; bn.style.opacity = 0; bn.style.transform = "scale(.9)"; }, 1750);
-    later(() => { bn.remove(); if (last) return complete(); stage++; build(); busy = false; dropIn(); }, 2050);
+    later(() => { bn.remove(); if (last) return complete(); stage++; build(); dropIn(); later(()=>{busy=false;},750); }, 2050);
   }
   function complete() {
     done = true; busy = false; track("event_complete", { stages: STAGES, balls_spent: ST.spent || 0, balls_left: balls, reward: rewardKey(T.finalReward) });
     track("reward_granted", { source: "cannon_event", reward: rewardKey(T.finalReward) }); stat("rewards");
     SFX.fanfare(); fxF().confetti(screen.clientWidth);
-    const wrap = el("div", "abs", "inset:0;z-index:80;background:rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .3s both"); sc.appendChild(wrap);
+    const wrap = el("div", "abs", "inset:0;z-index:80;background:rgba(20,8,30,.5);box-shadow:0 0 0 1200px rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .3s both"); sc.appendChild(wrap);
     const card = el("div", "final " + (land ? "gs" : "cc") + " popin");
     card.innerHTML = (land ? `<div class="gs-title" style="font-size:24px;line-height:1.2">Event complete!</div>` : `<div class="cc-title" style="font-size:32px;line-height:1.25">Event complete!</div>`) +
-      `<div class="rw">${land ? "" : `<img src="${IMG("cc-chest")}">`}${T.finalReward}</div><div class="hint">All ${STAGES} stages of this demo cleared. The live event would run a longer weekly track. Wins pay their usual rewards again until the next Cannon Fest.</div><button class="${land ? "gs-btn" : "cc-btn"} cbtn">Finish demo</button>`;
+      `<div class="rw">${land ? "" : `<img src="${IMG("cc-chest")}">`}${T.finalReward}</div><div class="hint">All ${STAGES} stages cleared! Your stage prizes and final chest are yours.</div><button class="${land ? "gs-btn" : "cc-btn"} cbtn">Back to concepts</button>`;
     wrap.appendChild(card);
-    card.querySelector(".cbtn").onclick = () => { wrap.remove(); toast(screen, "Demo finished. Restart plays the event again", land ? "background:#fff3d6;color:#5b3412;border:3px solid #f08a24;left:38%;max-width:40%" : "background:#fff;color:#c2185b", land ? "33%" : "64%"); setCtrl(); };
+    card.querySelector(".cbtn").onclick = () => $("#backc").click();
     setCtrl();
   }
   function dropIn() {
@@ -1610,7 +1659,7 @@ function cannon(outer, g) {
   build();
   function setCtrl() {
     const c = $("#ctrl"); c.innerHTML = "";
-    if (!done) { const w = el("button", "go", "", "Win a level: +1 ball"); w.onclick = () => { if (blocked() || done) return; addBall(); stat("wins"); track("level_end", { result: "win", ball_reward: 1, balls }); track("cannonball_earned", { source: "level_win", balls }); const b = vrect(ballsEl), s = vrect(screen); fxF().burst((b.left - s.left) / ZS + 10, (b.top - s.top) / ZS + 10, T.colors, 16, { speed: 3, glow: true }); floatText(screen, (b.left - s.left) / ZS + 10, (b.top - s.top) / ZS - 6, "+1"); ballsEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,1.6,.4,1)" }); }; c.appendChild(w); }
+    if (!done) { const w = el("button", "go", "", "Win a level: +1 ball"); w.onclick = () => { if (blocked() || done || busy) return; addBall(); stat("wins"); track("level_end", { result: "win", ball_reward: 1, balls }); track("cannonball_earned", { source: "level_win", balls }); const b = vrect(ballsEl), s = vrect(screen); fxF().burst((b.left - s.left) / ZS + 10, (b.top - s.top) / ZS + 10, T.colors, 16, { speed: 3, glow: true }); floatText(screen, (b.left - s.left) / ZS + 10, (b.top - s.top) / ZS - 6, "+1"); ballsEl.animate([{ transform: "scale(1)" }, { transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,1.6,.4,1)" }); }; c.appendChild(w); }
     const r = el("button", "", "", "Restart"); r.onclick = () => render(); c.appendChild(r);
   }
   setCtrl();
