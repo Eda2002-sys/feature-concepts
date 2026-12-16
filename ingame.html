@@ -431,6 +431,7 @@
   body.mob .mbtn { width: 36px; height: 36px; border-radius: 9px; }
   body.mob.short .demobar .ctrl button, body.mob.short .anb, body.mob.short .mbtn { min-height: 32px; height: 32px; }
   body.mob.short .mbtn { width: 32px; }
+  .tut .bub { max-width: 440px; margin-left: auto; margin-right: auto; }
 </style>
 </head>
 <body>
@@ -1324,7 +1325,7 @@ function cannon(outer, g) {
     };
     top.onload = paintTop;
     WIDEN = () => {
-      const st = $("#stage"), want = MOB && innerHeight > innerWidth ? Math.round(Math.min(600, Math.max(360, 800 * .95 * st.clientWidth / st.clientHeight))) : 360;
+      const st = $("#stage"), want = MOB ? Math.round(Math.min(1100, Math.max(360, 800 * st.clientWidth / st.clientHeight))) : 360;
       outer.style.width = want + "px"; INX = (want - 360) / 2; screen.style.left = INX + "px";
       const ex = INX / K; ext.setAttribute("viewBox", `${-ex} 0 ${540 + 2 * ex} 1200`); ext.style.width = want + "px";
       ext.querySelector("#extg").setAttribute("transform", `translate(${-ex} 0) scale(${(540 + 2 * ex) / 540} 1)`);
@@ -1357,7 +1358,7 @@ function cannon(outer, g) {
     bar = el("div", "abs", box(600, 100, 420, 18) + "background:#5b3412;border-radius:10px;border:3px solid #f6d29a;overflow:hidden;z-index:5"); bar.innerHTML = `<div style="height:100%;width:5%;background:linear-gradient(#9cf06b,#3fbf45);transition:width .6s"></div>`; sc.appendChild(bar);
   } else {
     sc.appendChild(el("div", "abs", box(108, 192, 324, 62) + "background:linear-gradient(#ff8cc6,#f0428f 60%,#d72f7c);border:3px solid #fff;border-radius:999px;box-shadow:0 5px 0 #a3125a,0 10px 18px rgba(120,20,70,.25);z-index:5"));
-    sc.appendChild(el("div", "abs cc-title", box(0, 186, 540, 70) + `font-size:${N(40)};-webkit-text-stroke-width:4px;z-index:5`, T.title));
+    sc.appendChild(el("div", "abs cc-title", box(0, 199, 540, 70) + `font-size:${N(40)};-webkit-text-stroke-width:4px;z-index:5`, T.title));
     const top = el("div", "abs", box(30, 70, 360, 100) + "display:flex;flex-direction:column;justify-content:center;gap:8px;z-index:5");
     top.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between"><span class="cc-btn" style="font-size:${N(28)};-webkit-text-stroke-color:#0d5b5b">Stage <span id="stg">1/${STAGES}</span></span><span class="cc-body" style="font-size:${N(20)}"><span id="left">0</span> to go</span></div><div id="barw" style="height:${N(22)};background:rgba(6,52,56,.55);border-radius:20px;border:2px solid rgba(255,255,255,.6);overflow:hidden"><div style="height:100%;width:5%;background:linear-gradient(#ffb3dc,#ff4fa3);transition:width .6s"></div></div>`;
     sc.appendChild(top); bar = top.querySelector("#barw");
