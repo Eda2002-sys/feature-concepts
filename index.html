@@ -437,6 +437,13 @@
   body.mob.edge .device { box-shadow: 0 0 22px rgba(0,0,0,.28); }
   .tut svg.dimall { background: none; }
   .tut .bub button { display: table; margin: 9px auto 0; }
+  .tut .bub button.skip { all: unset; cursor: pointer; display: block; margin: 8px auto 0; padding: 6px 12px; font: 700 12.5px "Source Sans 3", sans-serif; opacity: .65; text-decoration: underline; text-underline-offset: 3px; color: inherit; background: none !important; box-shadow: none !important; }
+  /* the strip: comfortable touch targets, and Restart in reach as an icon */
+  body.mob .demobar .ctrl button, body.mob .anb { min-height: 42px; height: 42px; }
+  body.mob .mbtn { width: 42px; height: 42px; }
+  body.mob.short .demobar .ctrl button, body.mob.short .anb, body.mob.short .mbtn { min-height: 38px; height: 38px; } body.mob.short .mbtn { width: 38px; }
+  body.mob .demobar .rsb { display: inline-flex !important; flex: none !important; width: 42px; padding: 0 !important; justify-content: center; font-size: 0 !important; }
+  body.mob .demobar .rsb::before { content: "↻"; font-size: 20px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -919,6 +926,14 @@ function finalCard(screen, land, lb, onCollect) {
   if (rank <= 3) { SFX.fanfare(); fxLayerOnce(screen).confetti(screen.clientWidth); } else SFX.ding();
   card.querySelector(".cbtn").onclick = () => { if (rank <= 3) { track("reward_granted", { source: "race", rank, reward: rewardKey(reward) }); stat("rewards"); } wrap.remove(); onCollect(); };
 }
+// A small in-game card with one or two buttons, in the game's own style; used for "No life lost!" and "Out of cannonballs".
+function gameCard(screen, land, o) {
+  const wrap = el("div", "abs cardwrap", "inset:0;z-index:80;background:rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
+  const card = el("div", "final " + (land ? "gs" : "cc") + " popin");
+  card.innerHTML = (land ? `<div class="gs-title" style="font-size:24px;line-height:1.2">${o.title}</div>` : `<div class="cc-title" style="font-size:32px;line-height:1.25">${o.title}</div>`) + (o.icon ? `<img src="${o.icon}" class="bob" style="height:64px;margin:6px auto 2px;display:block">` : "") + `<div class="hint" style="font-size:14px">${o.body}</div>`;
+  o.buttons.forEach((b, i) => { const bt = el("button", (land ? "gs-btn" : "cc-btn") + " cbtn" + (i ? " alt" : ""), i ? "margin-top:8px;opacity:.9;transform:scale(.92)" : "", b.label); bt.onclick = () => { wrap.remove(); b.on && b.on(); }; card.appendChild(bt); });
+  wrap.appendChild(card); return wrap;
+}
 function outOfLives(screen, land, core, onClose) {
   track("out_of_lives_shown", { next_life_in_s: Math.round(core.R.next), refill_price: land ? "900_coins" : "gold_bars" });
   const wrap = el("div", "abs", "inset:0;z-index:80;background:rgba(20,8,30,.5);display:grid;place-items:center;animation:fadein .25s both"); screen.appendChild(wrap);
@@ -1002,10 +1017,10 @@ function raceCC(screen) {
     if (state === "A" && !core.R.joined && !TS.declined) once("a", () => guide({ at: tile, with: [bang, badge], pad: 8, text: "Out of lives in the middle of Deep Dive Dash? Tap the race: a free hour is waiting.", small: NOTE() }), 500);
     else if (state === "A" && !core.R.joined) return;
     if (state === "B") guide({ at: startB, round: 40, text: "Start keeps your place, and the race clock runs on as before." });
-    if (state === "C" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state !== "C") return; guide({ at: chip, round: 28, hand: false, text: "Your free hour is running. A failed level costs no life until it ends.", btn: "OK", then: () => { if (state === "C") guide({ at: play, round: 40, text: "Play a level to score race points." }); } }); }, 1300); }
-    else if (state === "C" && TS.c && !TS.played) guide({ at: play, round: 40, text: "Play a level to score race points." });
+    if (state === "C" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "C" && !TS.played) guide({ at: play, round: 40, text: "Your free hour is running: a failed level costs no life. Play to score race points." }); }, 1300); }
+    else if (state === "C" && TS.c && !TS.played) guide({ at: play, round: 40, text: "Play to score race points." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "40%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); }
-    if (state === "C" && TS.played && !TS.e) { TS.e = 1; later(() => { if (state === "C") guide({ at: lb.el, with: [simNote], round: 14, hand: false, text: `Wins move you up the race of 5, and a fail costs no life while the hour runs. ${SAY.wait()} fast-forwards both clocks.`, btn: "Got it" }); }, 1100); }
+
   }
   tile.onclick = () => { if (finished) return toast(screen, "This race has ended", "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%"); if (core.R.joined) return go("C"); if (offerGone || core.R.lives > 0) { if (!offerGone) expireOffer(); else toast(screen, "Deep Dive Dash runs as usual: the free hour shows only at 0 lives", "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%"); return; } go("B"); track("race_offer_opened", { trigger: "0_lives_in_deep_dive_dash", lives: core.R.lives }); };
   const decline = () => { TS.declined = 1; track("race_offer_declined", { lives: core.R.lives }); go("A"); };
@@ -1039,7 +1054,7 @@ function raceCC(screen) {
     else if (win && r.lateWin) toast(screen, "Level won, but the race had ended: no points", "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%");
     else if (win) toast(screen, "Level won", "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%");
     else if (r.cost) { SFX.fail(); toast(screen, `Level failed: 1 life used, ${core.R.lives} left`, "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%"); }
-    else { SFX.fail(); toast(screen, "No life lost: unlimited lives", "background:#fff;color:#c2185b;box-shadow:0 6px 18px rgba(0,0,0,.25)", "36%"); }
+    else { SFX.fail(); later(() => gameCard(screen, false, { title: "No life lost!", icon: IMG("cc-heart-inf"), body: "Your free hour covers this fail. Lives stay at the same count.", buttons: [{ label: "Try again", on: () => { track("retry_after_free_fail", { race_min_left: Math.ceil(core.left() / 60) }); tryPlay(); } }, { label: "Back to race" }] }), 250); }
     later(() => core.flushFinal(), 700);
   }
   function setCtrl() {
@@ -1098,17 +1113,17 @@ function raceGS(screen) {
     unguide();
     if (finished) return;
     if (state === "A" && !core.R.joined && card.isConnected && card.style.opacity !== "0") return once("a", () => guide({ at: start, round: 22, bubble: false }), 600);
-    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state !== "A") return; guide({ at: lb.el, with: [lbNote], round: 14, hand: false, text: "Your race of 5. Points come from the power-ups you set off in levels.", small: NOTE(), btn: "OK", then: () => { if (state === "A") guide({ at: lvl, round: 18, text: "Play the next level." }); } }); }, 1400); return; }
+    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "A" && !TS.played) guide({ at: lvl, round: 18, text: "Your race of 5 is on, scored by the power-ups you set off. Play the next level.", small: NOTE() }); }, 1400); return; }
     if (state === "A" && TS.c && !TS.played && core.R.joined) return guide({ at: lvl, round: 18, text: "Play the next level." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "36%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); return; }
-    if (state === "A" && TS.played && !TS.e) { TS.e = 1; later(() => { if (state === "A") guide({ at: lb.el, with: [lbNote], round: 14, hand: false, text: `Wins add race points, and a fail costs no life while the hour runs. ${SAY.wait()} fast-forwards the clock.`, btn: "Got it" }); }, 1100); }
+
   }
   function closeCard() { card.style.pointerEvents = "none"; card.style.transition = ".35s"; card.style.transform = "translateY(40px) scale(.9)"; card.style.opacity = 0; dim.style.opacity = 0; later(() => { card.remove(); dim.remove(); }, 400); }
   x.onclick = () => { if (core.R.joined || card.style.pointerEvents === "none") return; track("race_offer_declined", { lives: core.R.lives }); closeCard(); unguide(); };
   start.onclick = () => {
     if (core.R.joined || card.style.pointerEvents === "none") return;
     // eligibility is checked again on Start: a life that came back closes the offer
-    if (core.R.lives > 0) { track("race_offer_expired", { reason: "life_regenerated", lives: core.R.lives }); closeCard(); return toast(screen, "A life is back, so this offer closed. Restart replays it", "background:#fff3d6;color:#5b3412;border:3px solid #f08a24", "14%"); }
+    if (core.R.lives > 0) { track("race_offer_expired", { reason: "life_regenerated", lives: core.R.lives }); closeCard(); unguide(); TS.c = 1; return toast(screen, "A life is back, so this offer closed. Restart replays it", "background:#fff3d6;color:#5b3412;border:3px solid #f08a24", "14%"); }
     const from = center(start.querySelector("img"), screen); closeCard(); core.join(); steps();
     lb = leaderboard(sA, box(250, 92, 300, 262) + "opacity:0;transform:translateX(-30px);transition:.5s cubic-bezier(.2,1.3,.4,1);", {
       panel: "background:#fff3d6;border:4px solid #f08a24;box-shadow:0 5px 0 #b45a10, 0 10px 20px rgba(0,0,0,.35);", headH: 34, head: "background:linear-gradient(#5fd14a,#2f9e2a);font-family:'Lilita One';color:#fff;font-size:17px;text-shadow:0 2px 0 #1d6b17;", title: "Power-Up Party",
@@ -1131,7 +1146,7 @@ function raceGS(screen) {
     else if (win && r.lateWin) toast(screen, "Level won, but the race had ended: no points", "background:#fff3d6;color:#5b3412;border:3px solid #f08a24", "14%");
     else if (win) toast(screen, "Level won", "background:#fff3d6;color:#5b3412;border:3px solid #f08a24", "14%");
     else if (r.cost) { SFX.fail(); toast(screen, `Level failed: 1 life used, ${core.R.lives} left`, "background:#fff3d6;color:#b3261e;border:3px solid #f08a24", "14%"); }
-    else { SFX.fail(); toast(screen, "No life lost: unlimited lives", "background:#fff3d6;color:#b3261e;border:3px solid #f08a24", "14%"); }
+    else { SFX.fail(); later(() => gameCard(screen, true, { title: "No life lost!", icon: IMG("gs-heart-inf"), body: "Your free hour covers this fail. Lives stay at the same count.", buttons: [{ label: "Try again", on: () => { track("retry_after_free_fail", { race_min_left: Math.ceil(core.left() / 60) }); lvl.onclick(); } }, { label: "Back to garden" }] }), 250); }
     later(() => core.flushFinal(), 700);
   }
   function setCtrl() {
@@ -1149,7 +1164,7 @@ function raceGS(screen) {
 /* A 3 stage demo of the weekly track. The aim line shows where the ball lands and lights the pieces it will knock off:
    every lit piece falls, nothing else does, so the outcome is the player's choice, not a dice roll. */
 const LAYOUTS = [
-  ["..ab..", ".abba.", "aabbaa", "abcaba", "bbaabb"],
+  [".abba.", "aabbaa"],   // the first stage is short: two or three good shots clear it, so the first prize comes early
   [".a..a.", "ab..ba", "abccba", "baccab", "aabbaa"],
   ["..cc..", ".abba.", "babbab", "aacbaa", "bbabba"]
 ];
@@ -1369,7 +1384,7 @@ function cannon(outer, g) {
   const front = svg("", ART.floor + `<g id="aim" opacity="0"><circle id="aimc" r="10" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="10 8" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"/></g><g id="barrel" transform="translate(${ART.pivot[0]} ${ART.pivot[1]})"><g id="recoil">${ART.barrel}</g></g>`, 30);
   sc.appendChild(front);
   const barrelG = front.querySelector("#barrel"), aimG = front.querySelector("#aim"), aimP = backAim.querySelector("#aimp"), aimC = front.querySelector("#aimc");
-  let stage = 1, balls = 3, blocks = [], busy = false, done = false, angle = -Math.PI / 2;
+  let stage = 1, balls = 4, blocks = [], busy = false, done = false, angle = -Math.PI / 2;
   let ballsEl, stageEl, leftEl, bar;
   if (land) {
     sc.appendChild(el("div", "abs gs-title", box(450, 4, 720, 60) + `font-size:${N(50)};z-index:5`, T.title));
@@ -1463,7 +1478,7 @@ function cannon(outer, g) {
   function quake(px) { world.animate([0, 1, 2, 3, 4, 5].map(i => ({ transform: i === 5 ? "translate(0,0)" : `translate(${(i % 2 ? -1 : 1) * px * (1 - i / 5)}px,${(i % 2 ? 1 : -1) * px * .6 * (1 - i / 5)}px)` })), { duration: 320, easing: "ease-out" }); }
   function shoot(gx, gy) {
     if (busy || done) return;
-    if (balls <= 0) { track("no_ball_prompt", { stage }); SFX.fail(); toast(screen, "No balls left: win a level to earn one", land ? "background:#fff3d6;color:#5b3412;border:3px solid #f08a24;left:38%;max-width:40%" : "background:#fff;color:#c2185b", land ? "33%" : "64%"); return; }
+    if (balls <= 0) { track("no_ball_prompt", { stage }); SFX.fail(); noBalls(); return; }
     setAim(gx, gy, false); const hitsPlanned = willHit(gx, gy).length;
     busy = true; balls--; stat("spent"); hud(); track("cannonball_spent", { stage, balls_left: balls, pieces_aimed: hitsPlanned });
     front.querySelector("#recoil").animate([{ transform: "translateY(0)" }, { transform: "translateY(12px) scaleX(1.06)" }, { transform: "translateY(0)" }], { duration: 260, easing: "ease-out" });
@@ -1503,7 +1518,11 @@ function cannon(outer, g) {
         SFX.combo(hits); later(() => SFX.sparkle(), 120);
       }
     }, 60);
-    later(() => { settle(); hud(); busy = false; if (!blocks.some(b => b.alive)) clearStage(); else if (balls === 0 && !TS.out) { TS.out = 1; guide({ dim: true, top: land ? "30%" : "40%", text: `Out of cannonballs. In the game a level win pays one: tap Win: +1 ball ${SAY.below()}.`, nudge: ["Win"] }); } }, 380);
+    later(() => { settle(); hud(); busy = false; if (!blocks.some(b => b.alive)) clearStage(); else if (balls === 0) noBalls(); }, 380);
+  }
+  function noBalls() {
+    if (done || screen.querySelector(".cardwrap")) return;
+    gameCard(screen, land, { title: "Out of cannonballs", body: "In the game, every level you win pays one ball.", buttons: [{ label: "Win a level: +1 ball", on: () => { const w = [...$("#ctrl").children].find(b => /^Win/.test(b.textContent)); w && w.click(); } }, { label: "Later" }] });
   }
   function addBall(why) { balls++; stat("earned"); hud(); if (TS.out === 1) { TS.out = 2; unguide(); } }
   function clearStage() {
@@ -1542,10 +1561,12 @@ function cannon(outer, g) {
   }
   const toGame = e => { const r = vrect(screen), q = vpt(e.clientX, e.clientY); return { x: (q.x - r.left) / ZX / K, y: (q.y - r.top) / ZY / K }; };
   let down = false;
-  sc.addEventListener("pointermove", e => { const p = toGame(e); if (p.y > T.uiY) return setAim(p.x, p.y, false); if (e.pointerType === "mouse" || down) setAim(p.x, p.y, !busy); });
+  // no aiming or shooting while the intro, a guide card or an in-game card is open
+  const blocked = () => !!(document.querySelector("#tut .dimall") || screen.querySelector(".cardwrap") || outer.querySelector(".cardwrap"));
+  sc.addEventListener("pointermove", e => { if (blocked()) return; const p = toGame(e); if (p.y > T.uiY) return setAim(p.x, p.y, false); if (e.pointerType === "mouse" || down) setAim(p.x, p.y, !busy); });
   sc.addEventListener("pointerleave", () => setAim(ART.pivot[0], 0, false));
-  sc.addEventListener("pointerdown", e => { const p = toGame(e); if (p.y > T.uiY) return; if (TS.aim === 1) { TS.aim = 2; unguide(); } down = true; setAim(p.x, p.y, !busy); });
-  sc.addEventListener("pointerup", e => { const p = toGame(e); const was = down; down = false; if (p.y > T.uiY || (!was && e.pointerType !== "mouse")) return; shoot(p.x, p.y); });
+  sc.addEventListener("pointerdown", e => { if (blocked()) return; const p = toGame(e); if (p.y > T.uiY) return; if (TS.aim === 1) { TS.aim = 2; unguide(); } down = true; setAim(p.x, p.y, !busy); });
+  sc.addEventListener("pointerup", e => { if (blocked()) { down = false; return; } const p = toGame(e); const was = down; down = false; if (p.y > T.uiY || (!was && e.pointerType !== "mouse")) return; shoot(p.x, p.y); });
   build();
   function setCtrl() {
     const c = $("#ctrl"); c.innerHTML = "";
@@ -1574,7 +1595,7 @@ const SAY = { below: () => MOB ? "in the bar below" : "in the panel on the right
 function unguide() { document.body.classList.remove("tutdim"); document.querySelectorAll("#tut").forEach(t => t.remove()); document.querySelectorAll(".nudge").forEach(n => n.classList.remove("nudge")); TS.nudge = 0; }
 function nudgeCtrl(words) { if (words) TS.nudge = words; document.querySelectorAll("#ctrl button").forEach(b => b.classList.toggle("nudge", TS.nudge.some(w => b.textContent.startsWith(w)))); }
 function guide(o) {
-  if (SHOT) return;
+  if (SHOT || TS.skip) return;
   unguide(); backdrop();
   const scr = $("#screen"), L = el("div", "tut"); L.id = "tut";
   const kind = G === "gs" ? "gs" : "cc", H = scr.clientHeight;
@@ -1603,6 +1624,7 @@ function guide(o) {
   const b = el("div", "bub " + kind);
   b.innerHTML = (o.title ? `<span class="bt ${kind === "gs" ? "gs-title" : "cc-title"}">${o.title}</span>` : "") + (o.text || "") + (o.list ? "<ul>" + o.list.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join("") + "</ul>" : "") + (o.small ? `<small>${o.small}</small>` : "");
   if (o.btn) { const bt = el("button", "", "", o.btn); bt.onclick = e => { e.stopPropagation(); unguide(); o.then && o.then(); }; b.appendChild(bt); }
+  if (o.bubble !== false) { const sk = el("button", "skip", "", "Skip guide"); sk.onclick = e => { e.stopPropagation(); TS.skip = 1; unguide(); }; b.appendChild(sk); }
   scr.appendChild(L); document.body.classList.toggle("tutdim", !!L.querySelector(".dimall"));
   if (o.bubble !== false) L.appendChild(b);
   // the visible window once the guide has scrolled the target into view
