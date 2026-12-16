@@ -391,12 +391,45 @@
   #bdc { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; }
   body.mob.edge #bdc { display: block; } body.mob.edge #bd { opacity: 0; }
   body.rot90 .sheet { max-height: 80vw !important; }
+  .stage.fillw { overflow-x: hidden !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+  .stage.fillw::-webkit-scrollbar { display: none; }
+  .stage.fillw #bd, .stage.fillw #bdc, .stage.fillh #bd, .stage.fillh #bdc { display: none !important; }
+  .stage.fillh { overflow-y: hidden !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+  .stage.fillh::-webkit-scrollbar { display: none; }
+  body.mob .demobar .ctrl button:not(.rsb) { flex: 1 1 0; justify-content: center; min-width: 0; max-width: 170px; padding: 0 8px; }
+  body.mob .demobar .ctrl { justify-content: center; }
+
+  /* ---------- Peak package look on the home screen: the same paper, ink and red as the PDF and the workbook ---------- */
+  body { background: #f5f5f6; color: #212325; }
+  .view { background: #212325; }
+  .hhead { background: #fff; border: 1px solid #e4e4e7; border-top: 4px solid #b12028; border-radius: 16px; box-shadow: 0 1px 2px rgba(33,35,37,.04); }
+  .eyebrow { color: #b12028; }
+  .who { color: #5d6166; }
+  .home h1 { color: #212325; font-family: "Outfit", sans-serif; font-weight: 400; letter-spacing: -.01em; }
+  .intro { color: #5d6166; }
+  .gname { color: #212325; font-family: "Outfit", sans-serif; font-weight: 500; }
+  .gsub { color: #8a8e94; }
+  .gicon { box-shadow: 0 2px 6px rgba(33,35,37,.15), inset 0 0 0 1px rgba(255,255,255,.4); }
+  .card { background: #fff; border: 1px solid #e4e4e7; box-shadow: 0 1px 2px rgba(33,35,37,.04); }
+  .card:hover { border-color: #c9c9ce; box-shadow: 0 10px 26px rgba(33,35,37,.10); }
+  .card:focus-visible { outline-color: #b12028; }
+  .pv { background: #eceef0; }
+  .cname { color: #212325; font-family: "Outfit", sans-serif; font-weight: 500; }
+  .ctag { color: #b12028; }
+  .cval { color: #5d6166; }
+  .cta { color: #b12028; }
+  .cland { background: #f5f5f6; color: #5d6166; border: 1px solid #e4e4e7; }
+  .hfoot { color: #8a8e94; }
+  .demobar, body.mob .demobar { background: #212325 !important; border-top: 1px solid #34373b; }
+  body.mob .demobar .ctrl button:not(.go):not(.bad) { background: #3a3d42; color: #fff; border: 1px solid #55595f; }
+  .mbtn { background: #3a3d42; border-color: #55595f; }
+  .anb { background: #2c1416; border-color: #7a1d22; color: #ffc9cc; } .anb b { background: #b12028; }
 </style>
 </head>
 <body>
 <main class="home" id="home">
   <header class="hhead">
-    <div class="eyerow"><span class="eyebrow">Product Specialist Case</span><span class="who">Eda Şahin</span></div>
+    <div class="eyerow"><span class="eyebrow">Peak Product Case</span><span class="who">Eda Şahin</span></div>
     <h1>Feature Concepts</h1>
     <p class="intro">Two Toon Blast features, adapted to Candy Crush Saga and Gardenscapes: a one hour free lives race and Cannon Fest. Four playable concepts, built on screens from my own play.</p>
   </header>
@@ -423,7 +456,7 @@
     <button class="sndb" id="snd">Sound on</button>
   </header>
   <div class="vmain">
-    <div class="stage" id="stage"><img id="bd" alt="" /><canvas id="bdc"></canvas><div class="device" id="device"><div class="screen" id="screen"></div></div>
+    <div class="stage" id="stage"><img id="bd" alt="" /><canvas id="bdc"></canvas><div id="sizer" style="width:1px;height:0"></div><div class="device" id="device"><div class="screen" id="screen"></div></div>
       <div class="rot" id="rot"><span id="rottxt"></span><button id="rotx" aria-label="Hide tip">✕</button></div></div>
     <aside class="side" id="side">
       <div class="slab">How it works</div>
@@ -471,10 +504,11 @@ function backdrop() {
   const vis = [...document.querySelectorAll("#screen .scr")].find(x => !x.classList.contains("hide"));
   const img = (vis || $("#screen")).querySelector("img.bg") || $("#screen img.bg");
   if (img && $("#bd").src !== img.src) $("#bd").src = img.src;
+  if (vis !== LASTV) { LASTV = vis; if (FILLW) $("#stage").scrollTop = 0; }
   paintBd(vis);
 }
 // On a phone the space around the game is filled by stretching the screen's own outer edge, so the game reads edge to edge
-let DEVR = null, BDSRC = null;
+let DEVR = null, BDSRC = null, LASTV = null;
 function paintBd(vis) {
   const cv = $("#bdc"); if (!cv || !MOB || !ACTIVE || !DEVR) return;
   vis = vis || [...document.querySelectorAll("#screen .scr")].find(x => !x.classList.contains("hide"));
@@ -483,7 +517,7 @@ function paintBd(vis) {
   if (!img.complete || !img.naturalWidth) { img.addEventListener("load", () => paintBd(), { once: true }); return; }
   const st = $("#stage"), sw = st.clientWidth, sh = st.clientHeight;
   // only a thin margin is stretched; a wide one (a desktop window) keeps the soft blurred backdrop
-  const edge = DEVR.x <= 64 && sh - DEVR.y - DEVR.h <= 90 && DEVR.y <= 90; document.body.classList.toggle("edge", edge); if (!edge) return;
+  const edge = !FILLW && DEVR.x <= 64 && sh - DEVR.y - DEVR.h <= 90 && DEVR.y <= 90; document.body.classList.toggle("edge", edge); if (!edge) return;
   if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
   const x = DEVR.x, y = DEVR.y, w = DEVR.w, h = DEVR.h, iw = img.naturalWidth, ih = img.naturalHeight, e = Math.max(2, Math.round(iw / 180));
   const c = cv.getContext("2d"); c.clearRect(0, 0, sw, sh);
@@ -523,12 +557,21 @@ function fit() {
   view.style.width = ROT ? innerHeight + "px" : ""; view.style.height = ROT ? innerWidth + "px" : "";
   view.style.transform = ROT ? `translate(${innerWidth}px,0) rotate(90deg)` : "";
   dev.style.transform = "";
+  if (WIDEN) WIDEN();
   const W = dev.offsetWidth, H = dev.offsetHeight, pad = MOB ? 0 : 24;
-  // on a phone the upright games may lose up to 5% at the bottom (the screenshot's home bar area) to fill more width
+  // upright phone, race: the game's screenshots fill the width and the screen scrolls like the game's own event list.
+  // upright phone, cannon: the drawn scene fills the space around it (see paintBd), so it fits whole without scrolling.
+  FILLW = MOB && G !== "gs" && F === "race" && innerHeight > innerWidth;
+  // Gardenscapes race on a phone: the garden fills the height and scrolls sideways, as the game's own garden does
+  FILLH = MOB && G === "gs" && F === "race" && W / H > st.clientWidth / st.clientHeight;
   const crop = MOB && G !== "gs" ? .95 : 1;
-  ZS = Math.min((st.clientWidth - pad * 2) / W, (st.clientHeight - pad * 2) / (H * crop));
+  ZS = FILLW ? st.clientWidth / W : FILLH ? st.clientHeight / H : Math.min((st.clientWidth - pad * 2) / W, (st.clientHeight - pad * 2) / (H * crop));
   if (!MOB) ZS = Math.min(1, ZS);
-  const x = (st.clientWidth - W * ZS) / 2, y = Math.max(0, (st.clientHeight - H * ZS) / 2);
+  const x = FILLW || FILLH ? 0 : (st.clientWidth - W * ZS) / 2, y = FILLH ? 0 : Math.max(0, (st.clientHeight - H * ZS) / 2);
+  st.classList.toggle("fillw", FILLW); st.classList.toggle("fillh", FILLH);
+  $("#sizer").style.height = FILLW ? Math.ceil(H * ZS) + "px" : FILLH ? "1px" : "0"; $("#sizer").style.width = FILLH ? Math.ceil(W * ZS) + "px" : "1px";
+  if (!FILLW) st.scrollTop = 0;
+  if (!FILLH) st.scrollLeft = 0; else if (!st.dataset.cx) { st.dataset.cx = 1; st.scrollLeft = (W * ZS - st.clientWidth) / 2; }
   dev.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${ZS})`;
   DEVR = { x, y, w: W * ZS, h: Math.min(H * ZS, st.clientHeight - y) }; paintBd();
   const land = G === "gs", wide = innerWidth > innerHeight;
@@ -718,7 +761,7 @@ function fly(root, src, from, to, size, ms = 700, done) {
 }
 // ROT: Gardenscapes on an upright phone turns the whole view a quarter turn, so the landscape game fills the screen.
 // Points and boxes are read back in the view's own frame, so aiming and flying icons work the same either way.
-let ROT = false;
+let ROT = false, FILLW = false, FILLH = false, WIDEN = null, INX = 0;
 const vpt = (x, y) => ROT ? { x: y, y: innerWidth - x } : { x, y };
 function vrect(e) { const r = e.getBoundingClientRect(); if (!ROT) return r; const a = vpt(r.left, r.top), b = vpt(r.right, r.bottom); return { left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), width: r.height, height: r.width }; }
 function center(e, root) { const a = vrect(e), b = vrect(root); return { x: (a.left - b.left + a.width / 2) / ZS, y: (a.top - b.top + a.height / 2) / ZS }; }
@@ -899,7 +942,7 @@ function raceCC(screen) {
     if (finished || offerGone) return;
     if (state === "A" && !core.R.joined && !TS.declined) once("a", () => guide({ at: tile, text: "Out of lives in the middle of Deep Dive Dash? Tap the race: a free hour is waiting.", small: NOTE() }), 500);
     else if (state === "A" && !core.R.joined) return;
-    if (state === "B") guide({ at: startB, round: 40, text: "Start gives you 60 minutes of unlimited lives. Your place and the race clock stay as they are." });
+    if (state === "B") guide({ at: startB, round: 40, text: "Start keeps your place, and the race clock runs on as before." });
     if (state === "C" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state !== "C") return; guide({ at: chip, round: 28, hand: false, text: "Your free hour is running. A failed level costs no life until it ends.", btn: "OK", then: () => { if (state === "C") guide({ at: play, round: 40, text: "Play a level to score race points." }); } }); }, 1300); }
     else if (state === "C" && TS.c && !TS.played) guide({ at: play, round: 40, text: "Play a level to score race points." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "40%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); }
@@ -995,8 +1038,8 @@ function raceGS(screen) {
   function steps() {
     unguide();
     if (finished) return;
-    if (state === "A" && !core.R.joined && card.isConnected && card.style.opacity !== "0") return once("a", () => guide({ at: start, round: 22, text: "Out of lives on a Hard level? Start a race of 5 with an hour of unlimited lives.", small: NOTE() }), 600);
-    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state !== "A") return; guide({ at: lb.el, round: 14, hand: false, text: "Your race of 5. Points come from the power-ups you set off in levels.", btn: "OK", then: () => { if (state === "A") guide({ at: lvl, round: 18, text: "Play the next level." }); } }); }, 1400); return; }
+    if (state === "A" && !core.R.joined && card.isConnected && card.style.opacity !== "0") return once("a", () => guide({ at: start, round: 22, bubble: false }), 600);
+    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state !== "A") return; guide({ at: lb.el, round: 14, hand: false, text: "Your race of 5. Points come from the power-ups you set off in levels.", small: NOTE(), btn: "OK", then: () => { if (state === "A") guide({ at: lvl, round: 18, text: "Play the next level." }); } }); }, 1400); return; }
     if (state === "A" && TS.c && !TS.played && core.R.joined) return guide({ at: lvl, round: 18, text: "Play the next level." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "36%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); return; }
     if (state === "A" && TS.played && !TS.e) { TS.e = 1; later(() => { if (state === "A") guide({ at: lb.el, round: 14, hand: false, text: `Wins add race points, and a fail costs no life while the hour runs. ${SAY.wait()} fast-forwards the clock.`, btn: "Got it" }); }, 1100); }
@@ -1212,8 +1255,11 @@ function cannonArt(land) {
     ball: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="b" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#f5b400"/><stop offset="1" stop-color="#9a5a08"/></radialGradient><clipPath id="c"><circle cx="50" cy="50" r="46"/></clipPath></defs><circle cx="50" cy="50" r="46" fill="url(#b)"/><g clip-path="url(#c)"><path d="M-10 34 Q50 52 110 34" stroke="#2f9e2a" stroke-width="12" fill="none"/><path d="M-10 66 Q50 84 110 66" stroke="#2f9e2a" stroke-width="12" fill="none"/></g><circle cx="50" cy="50" r="46" fill="none" stroke="#6b4a06" stroke-width="3"/><ellipse cx="34" cy="26" rx="13" ry="8" fill="#fff" opacity=".7" transform="rotate(-30 34 26)"/></svg>`
   };
 }
-function cannon(screen, g) {
+function cannon(outer, g) {
   const land = g === "gs";
+  // Candy Crush on an upright phone: the screen widens to the phone's shape; the game keeps its 360 wide frame in the middle
+  const screen = land ? outer : el("div", "abs", "left:0;top:0;width:360px;height:800px;z-index:1");
+  if (!land) outer.appendChild(screen);
   K = land ? 800 / 1193 : 360 / 540;
   const T = land ? {
     bg: "gs-stage", cell: 58, cols: 6, x0: 620, floorY: 360, uiY: 520,
@@ -1225,13 +1271,39 @@ function cannon(screen, g) {
     title: "Candy Cannon", stageReward: "5 gold bars", finalReward: "Big chest: 3 boosters"
   };
   const ART = cannonArt(land), SV = "http://www.w3.org/2000/svg";
+  if (!land) {
+    const ext = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ext.setAttribute("class", "abs"); ext.setAttribute("preserveAspectRatio", "none");
+    ext.style.cssText = "left:0;top:0;height:100%;z-index:0;pointer-events:none";
+    // only the layers that run the full width (sky, ground bands, bunting strings, floor) continue to the sides; single props stay in the game
+    const defs = (ART.scene.match(/<defs>[\s\S]*?<\/defs>/) || [""])[0];
+    const bands = (ART.scene.match(/<rect width="540" height="1200"[^>]*\/>/g) || []).concat(ART.scene.match(/<path d="M0 [^"]*"[^>]*\/>/g) || []).join("");
+    const fdefs = (ART.floor.match(/<defs>[\s\S]*?<\/defs>/) || [""])[0];
+    const floor = (ART.floor.match(/<path d="M0 1040[^"]*"[^>]*\/>/g) || []).join("") + `<path d="M0 1110 H540 M0 1150 H540 M0 1185 H540" stroke="#b87a3a" stroke-width="2" opacity=".55"/>`;
+    ext.innerHTML = `${defs}${fdefs}<g id="extg">${bands}${floor}</g>`;
+    const tb = el("canvas", "abs", "left:0;top:0;width:100%;z-index:2;pointer-events:none");
+    outer.prepend(tb); outer.prepend(ext);
+    const top = Object.assign(new Image(), { src: IMG(T.bg) });
+    const paintTop = () => {
+      const w = outer.clientWidth, hh = Math.round(800 * .166), dx = INX; tb.width = w; tb.height = hh; tb.style.height = hh + "px";
+      if (!dx || !top.naturalWidth) return; const c = tb.getContext("2d"), iw = top.naturalWidth, ih = top.naturalHeight * .166;
+      const sx = Math.round(iw * .14), ph = .9; c.drawImage(top, sx, 0, 3, ih * ph, 0, 0, dx + 14, hh * ph); c.drawImage(top, sx, 0, 3, ih * ph, dx + 346, 0, w - dx - 346, hh * ph);
+    };
+    top.onload = paintTop;
+    WIDEN = () => {
+      const st = $("#stage"), want = MOB && innerHeight > innerWidth ? Math.round(Math.min(600, Math.max(360, 800 * .95 * st.clientWidth / st.clientHeight))) : 360;
+      outer.style.width = want + "px"; INX = (want - 360) / 2; screen.style.left = INX + "px";
+      const ex = INX / K; ext.setAttribute("viewBox", `${-ex} 0 ${540 + 2 * ex} 1200`); ext.style.width = want + "px";
+      ext.querySelector("#extg").setAttribute("transform", `translate(${-ex} 0) scale(${(540 + 2 * ex) / 540} 1)`);
+      paintTop();
+    };
+  }
   BDSRC = new Image(); BDSRC.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="${"http://www.w3.org/2000/svg"}" viewBox="${ART.vb}" width="${ART.vb.split(" ")[2]}" height="${ART.vb.split(" ")[3]}">${ART.scene}</svg>`); BDSRC.onload = () => paintBd();
   const svg = (cls, html, z) => { const s = document.createElementNS(SV, "svg"); s.setAttribute("viewBox", ART.vb); s.setAttribute("class", "abs " + cls); s.style.cssText = `inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:${z}`; s.innerHTML = html; return s; };
   const sc = el("div", "scr"); screen.appendChild(sc);
   const BALL = "data:image/svg+xml;utf8," + encodeURIComponent(ART.ball);
   sc.appendChild(svg("", ART.scene, 0));
   if (land) sc.appendChild(Object.assign(el("img", "abs", box(70, 0, 152, 540) + "z-index:0"), { src: IMG("gs-panel") }));
-  else sc.appendChild(Object.assign(el("img", "bg"), { src: IMG(T.bg), style: "clip-path:inset(0 0 83.4% 0);z-index:0" }));
+  else sc.appendChild(Object.assign(el("img", "bg"), { src: IMG(T.bg), style: "clip-path:inset(0 0 85.1% 0);z-index:0" }));
   const backAim = svg("", `<path id="aimp" fill="none" stroke="#fff" stroke-width="${land ? 6 : 7}" stroke-linecap="round" stroke-dasharray="0.1 ${land ? 18 : 20}" opacity="0" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))"/>`, 1); sc.appendChild(backAim);
   sc.appendChild(svg("", ART.back, 1));
   const world = el("div", "abs", "inset:0;z-index:2"); sc.appendChild(world);
@@ -1424,7 +1496,7 @@ function cannon(screen, g) {
   setCtrl();
   // intro card, then a hand shows the drag from the cannon to the tower
   const towerAt = () => { const a = blocks.filter(b => b.alive); const gx = a.reduce((s, b) => s + gpos(b).x, 0) / a.length, gy = a.reduce((s, b) => s + gpos(b).y, 0) / a.length; return { x: gx * K, y: gy * K }; };
-  const aimStep = () => { TS.aim = 1; const t = towerAt(); guide({ top: land ? "27%" : "57%", css: land ? "left:22%;right:52%" : "", drag: { from: { x: ART.pivot[0] * K, y: (ART.pivot[1] - (land ? 20 : 40)) * K }, to: t }, text: "Drag to aim. The glowing pieces are the ones your shot knocks off. Let go to fire." }); };
+  const aimStep = () => { TS.aim = 1; const t = towerAt(); guide({ top: land ? "27%" : "57%", css: land ? "left:22%;right:52%" : "", drag: { from: { x: ART.pivot[0] * K + INX, y: (ART.pivot[1] - (land ? 20 : 40)) * K }, to: { x: t.x + INX, y: t.y } }, text: "Drag to aim. The glowing pieces are the ones your shot knocks off. Let go to fire." }); };
   if (!SHOT) later(() => guide({ dim: true, top: land ? "8%" : "24%", title: T.title, list: ["Every level you win earns a cannonball.", "Aim at the tower and knock pieces off.", `Clear ${STAGES} stages for the ${land ? "garden chest" : "big chest"}.`], small: NOTE(), btn: "Let's go!", then: aimStep }), 300);
   if (SHOT && SHOT.endsWith("cannon")) {
     blocks.filter((b, i) => [0, 5].includes(i)).forEach(b => { b.alive = false; b.el.remove(); }); settle(true); balls = 2; hud();
@@ -1444,10 +1516,12 @@ function unguide() { document.querySelectorAll("#tut").forEach(t => t.remove());
 function nudgeCtrl(words) { if (words) TS.nudge = words; document.querySelectorAll("#ctrl button").forEach(b => b.classList.toggle("nudge", TS.nudge.some(w => b.textContent.startsWith(w)))); }
 function guide(o) {
   if (SHOT) return;
-  unguide();
+  unguide(); backdrop();
   const scr = $("#screen"), L = el("div", "tut"); L.id = "tut";
   const kind = G === "gs" ? "gs" : "cc", H = scr.clientHeight;
   let r = null;
+  const st = $("#stage");
+  if ((FILLW || FILLH) && o.at) { const tgt = o.at; setTimeout(() => { const a0 = vrect(tgt), s0 = vrect(st); if (FILLW) st.scrollTo({ top: Math.max(0, st.scrollTop + a0.top + a0.height / 2 - s0.top - st.clientHeight * .55) }); else st.scrollTo({ left: Math.max(0, st.scrollLeft + a0.left + a0.width / 2 - s0.left - st.clientWidth * .5) }); }, 80); }
   if (o.at) {
     const a = vrect(o.at), b = vrect(scr), pad = o.pad ?? 6;
     r = { x: (a.left - b.left) / ZS, y: (a.top - b.top) / ZS, w: a.width / ZS, h: a.height / ZS };
@@ -1464,11 +1538,28 @@ function guide(o) {
   const b = el("div", "bub " + kind);
   b.innerHTML = (o.title ? `<span class="bt ${kind === "gs" ? "gs-title" : "cc-title"}">${o.title}</span>` : "") + (o.text || "") + (o.list ? "<ul>" + o.list.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join("") + "</ul>" : "") + (o.small ? `<small>${o.small}</small>` : "");
   if (o.btn) { const bt = el("button", "", "", o.btn); bt.onclick = e => { e.stopPropagation(); unguide(); o.then && o.then(); }; b.appendChild(bt); }
-  L.appendChild(b);
-  if (r && !o.top) { const below = r.y + r.h / 2 < H * .5; if (below) b.style.top = (r.y + r.h + (o.hand === false ? 14 : 44)) + "px"; else b.style.bottom = (H - r.y + 14) + "px"; }
-  else b.style.top = o.top || "34%";
-  if (o.css) b.style.cssText += o.css;
   scr.appendChild(L);
+  if (o.bubble !== false) L.appendChild(b);
+  // the visible window once the guide has scrolled the target into view
+  const Ws = scr.clientWidth, vw = FILLH ? st.clientWidth / ZS : Ws, vh = FILLW ? st.clientHeight / ZS : H;
+  const vx = FILLH ? (r ? Math.min(Math.max(0, r.x + r.w / 2 - vw * .5), Ws - vw) : st.scrollLeft / ZS) : 0;
+  const vy = FILLW ? (r ? Math.min(Math.max(0, r.y + r.h / 2 - vh * .55), H - vh) : st.scrollTop / ZS) : 0;
+  if (FILLH) { b.style.left = (vx + vw * .1) + "px"; b.style.right = "auto"; b.style.width = (vw * .8) + "px"; }
+  if (o.css) b.style.cssText += o.css;
+  if (r && !o.top) {
+    // below the target if it fits, else above, else beside it: the bubble never covers what it points at
+    const gap = o.hand === false ? 14 : 44, bh = () => b.offsetHeight, lo = FILLW ? vy : 0, hi = FILLW ? vy + vh : H;
+    if (FILLH) { const l = Math.min(Math.max(vx + 6, r.x + r.w / 2 - vw * .4), vx + vw * .2 - 6); b.style.left = l + "px"; }
+    const below = r.y + r.y + r.h < lo + hi;
+    const fitsB = r.y + r.h + gap + bh() <= hi - 8, fitsA = r.y - 14 - bh() >= lo + 8;
+    if ((below && fitsB) || (!fitsA && fitsB)) b.style.top = (r.y + r.h + gap) + "px";
+    else if (fitsA) b.style.top = (r.y - 14 - bh()) + "px";
+    else {
+      const roomR = (FILLH ? vx + vw : Ws) - (r.x + r.w), roomL = r.x - (FILLH ? vx : 0), w = Math.min(Math.max(roomR, roomL) - 24, 320);
+      b.style.right = "auto"; b.style.width = w + "px"; b.style.left = (roomR >= roomL ? r.x + r.w + 14 : r.x - 14 - w) + "px";
+      b.style.top = Math.min(Math.max(lo + 8, r.y + r.h / 2 - bh() / 2), hi - 8 - bh()) + "px";
+    }
+  } else b.style.top = FILLW ? (vy + vh * (parseFloat(o.top || "34") / 100)) + "px" : (o.top || "34%");
   if (o.nudge) nudgeCtrl(o.nudge);
   return L;
 }
@@ -1500,7 +1591,7 @@ function setHash() { const h = "#" + SLUG[G] + "-" + FSLUG[F]; if (location.hash
 /* ---------- shell: concept picker, concept view, navigation ---------- */
 const NAMES = { "cc-race": ["Candy Crush Saga", "Unlimited Lives Race"], "cc-cannon": ["Candy Crush Saga", "Candy Cannon"], "gs-race": ["Gardenscapes", "Unlimited Lives Race"], "gs-cannon": ["Gardenscapes", "Garden Cannon"] };
 function render() {
-  clearAll(); fxCache = null; LOG = []; ST = {}; EVN = 0; TS = {}; BDSRC = null; unguide(); setHash(); ACTIVE = true; document.querySelectorAll(".coach").forEach(c => c.remove());
+  clearAll(); fxCache = null; LOG = []; ST = {}; EVN = 0; TS = {}; BDSRC = null; WIDEN = null; INX = 0; delete $("#stage").dataset.cx; unguide(); setHash(); ACTIVE = true; document.querySelectorAll(".coach").forEach(c => c.remove());
   const scr = $("#screen"), dev = $("#device"); scr.innerHTML = "";
   const land = G === "gs";
   dev.classList.toggle("land", land);
@@ -1510,6 +1601,7 @@ function render() {
   if (!SHOT) document.title = fn + " · " + gn + " · Feature Concepts";
   fit();
   if (F === "race") (land ? raceGS : raceCC)(scr); else cannon(scr, G);
+  if (WIDEN) fit();
   SFX.music(G);
   track(F === "race" ? "race_offer_shown" : "cannon_event_shown", F === "race" ? { trigger: land ? "0_lives_on_hard_level" : "0_lives_in_deep_dive_dash", lives: 0 } : { stages: STAGES, balls: 3 });
 }
@@ -1521,7 +1613,7 @@ function showView() { $("#home").hidden = true; $("#view").hidden = false; rende
 function route() { if (fromHash()) showView(); else showHome(); }
 addEventListener("hashchange", route);
 // the stage clips the game; it must never scroll (focus or a scrollIntoView on a game element would shift the game under the top bar)
-$("#stage").addEventListener("scroll", e => { e.target.scrollTop = 0; e.target.scrollLeft = 0; });
+$("#stage").addEventListener("scroll", e => { if (!FILLH) e.target.scrollLeft = 0; if (!FILLW) e.target.scrollTop = 0; });
 addEventListener("resize", fit);
 if (window.visualViewport) visualViewport.addEventListener("resize", () => fit());
 addEventListener("orientationchange", () => setTimeout(fit, 250));
