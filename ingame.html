@@ -652,9 +652,10 @@ const SFX = (() => {
   // not the games' own tracks, which are theirs
   let mus = null;
   const SONG = {
-    cc: { bpm: 116, prog: [48, 45, 41, 43], third: [4, 3, 4, 4], vol: .13,
-      mel: [72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 69, 0, 72, 0, 0, 0, 77, 0, 76, 0, 74, 0, 72, 74, 79, 0, 74, 0, 71, 0, 0, 0] },
-    gs: { bpm: 90, prog: [55, 52, 48, 50], third: [4, 3, 4, 4], vol: .15,
+    // matched to my own recordings (16 Dec Candy Crush, 11 Dec Gardenscapes): Candy Crush menus run in A major at about 136 BPM, Gardenscapes in G major at about 100 BPM with a heavier low end
+    cc: { bpm: 132, prog: [45, 42, 38, 40], third: [4, 3, 4, 4], vol: .13, bass: .5,
+      mel: [69, 0, 73, 0, 76, 0, 73, 71, 69, 0, 66, 0, 69, 0, 0, 0, 74, 0, 73, 0, 71, 0, 69, 71, 76, 0, 71, 0, 68, 0, 0, 0] },
+    gs: { bpm: 100, prog: [55, 52, 48, 50], third: [4, 3, 4, 4], vol: .15, bass: .75,
       mel: [74, 0, 0, 71, 72, 0, 74, 0, 71, 0, 0, 67, 69, 0, 0, 0, 67, 0, 69, 71, 72, 0, 71, 69, 69, 0, 0, 66, 67, 0, 0, 0] }
   };
   function stopMusic() { if (!mus) return; clearInterval(mus.id); const g = mus.g, c = ac; try { g.gain.setTargetAtTime(.0001, c.currentTime, .25); } catch (e) {} setTimeout(() => g.disconnect(), 1200); mus = null; }
@@ -668,7 +669,8 @@ const SFX = (() => {
       if (!ACTIVE) return stopMusic();
       while (t < c.currentTime + .5) {
         const bar = Math.floor(step / 8) % 4, k = step % 8, root = S.prog[bar], chord = [root, root + S.third[bar], root + 7];
-        if (k === 0 || k === 4) note(hz(root - 12), t, half * 3.2, "sine", .5);
+        if (k === 0 || k === 4) note(hz(root - 12), t, half * 3.2, "sine", S.bass);
+        if (kind === "gs" && (k === 2 || k === 6)) note(hz(root - 5), t, half * 1.6, "triangle", .18);
         if (kind === "cc") { const f = hz(chord[k % 3] + 12); note(f, t, .16, "sine", .16); note(f * 4, t, .05, "sine", .03); }
         else if (k % 2 === 0) note(hz(chord[(k / 2) % 3] + 12), t, .45, "triangle", .13);
         const m = S.mel[step % 32]; if (m) { note(hz(m), t, kind === "cc" ? .24 : .5, kind === "cc" ? "triangle" : "sine", .17); note(hz(m) * 2, t, .1, "sine", .04); }
