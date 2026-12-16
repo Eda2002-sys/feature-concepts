@@ -428,7 +428,9 @@
   body.mob .demobar .ctrl button:not(.go):not(.bad) { background: #3a3d42; color: #fff; border: 1px solid #55595f; }
   .mbtn { background: #3a3d42; border-color: #55595f; }
   .anb { background: #2c1416; border-color: #7a1d22; color: #ffc9cc; } .anb b { background: #b12028; }
-  #bdc { transition: filter .3s; } body.tutdim #bdc { filter: brightness(.45); }
+  #bdc { transition: filter .3s; } body.tutdim #bdc { filter:brightness(.45); }
+  body.mob.edge.tutdim .portrait-race #bdc {filter:none}
+  body.mob.edge.tutdim .portrait-race .screen {box-shadow:0 0 0 150vmax rgba(10,8,20,.55)}
   /* a slimmer demo strip on phones: more room for the game, same tap size as the game's own small buttons */
   body.mob .demobar { padding-top: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); gap: 6px; }
   body.mob .demobar .ctrl button, body.mob .anb { min-height: 36px; height: 36px; font-size: 13px; border-radius: 9px; }
@@ -564,7 +566,27 @@ function paintBd(vis) {
   const x = DEVR.x, y = DEVR.y, w = DEVR.w, h = DEVR.h, iw = img.naturalWidth, ih = img.naturalHeight;
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.imageSmoothingQuality = "high"; c.clearRect(0, 0, sw, sh);
   // screens whose outer edge carries props (a character, a button) get a plain fill in the screen's own edge colours instead of a repeated strip
-  const nm = img === BDSRC ? "scene" : (Object.keys(window.ASSETS || {}).find(k => window.ASSETS[k] === img.src) || img.src);
+  const nm = img === BDSRC ? "scene" : (img.dataset.bgKey ||= Object.keys(window.ASSETS || {}).find(k => window.ASSETS[k] === img.src) || "image");
+  if (G==="cc" && F==="race" && x>0 && sw<sh) {
+    if (nm==="cc-dash-join") {
+      // The divers touch both edges, so sample only water above and below them.
+      const gradient=c.createLinearGradient(0,y,0,y+h);
+      for(const t of [0,.21,.50,.504,.61,.8,1]){
+        const sy=Math.round((ih-1)*t);
+        const sx=Math.round(iw*(t === .5 ? .25 : t === .504 ? .19 : .01));
+        c.drawImage(img,sx,sy,1,1,0,0,2,2);
+        const rgb=c.getImageData(0,0,1,1).data;
+        gradient.addColorStop(t,"rgb("+rgb[0]+","+rgb[1]+","+rgb[2]+")");
+      }
+      c.fillStyle=gradient;c.fillRect(0,0,sw,sh);return;
+    }
+    // Continue the current screen's outer colours at their exact height.
+    for (const right of [false,true]) {
+      const strip = Math.max(1, Math.round(iw*.004));
+      c.drawImage(img,right?iw-strip:0,0,strip,ih,right?x+w-1:0,y,x+2,h);
+    }
+    return;
+  }
   if (!/events|scene/.test(nm)) return paintPlain(c, img, x, y, w, h, sw, sh);
   // the outer strip of the screen (about 4% of its width) is laid side by side, every other copy mirrored, so stripes, bars and menus carry on to the edge
   const sx = Math.max(4, Math.round(iw * .04)), dxw = w * sx / iw;
@@ -623,16 +645,23 @@ function fit() {
   const crop = 1;
   ZS = FILLW ? st.clientWidth / W : FILLH ? st.clientHeight / H : Math.min((st.clientWidth - pad * 2) / W, (st.clientHeight - pad * 2) / (H * crop));
   if (!MOB) ZS = Math.min(1, ZS);
-  // one scale on both axes: the screens stay exactly as sharp and as shaped as on the phone they were captured on
+  // Keep the board and controls together and cap the extra width on short phones.
   ZX = ZY = ZS;
+  const portraitRace = MOB && G === "cc" && F === "race" && st.clientWidth < st.clientHeight;
+  st.classList.toggle("portrait-race",portraitRace);
+  if (portraitRace) {
+    const fitWidth = st.clientWidth / W;
+    ZY = Math.min(fitWidth, ZS * 1.045);
+    ZX = Math.min(fitWidth, ZY * 1.115);
+  }
 
-  const x = FILLW || FILLH ? 0 : (st.clientWidth - W * ZX) / 2, y = FILLH ? 0 : Math.max(0, (st.clientHeight - H * ZY) / 2);
+  const x = FILLW || FILLH ? 0 : (st.clientWidth - W * ZX) / 2, y = portraitRace ? (st.clientHeight - H * ZY)*.33 : FILLH ? 0 : Math.max(0, (st.clientHeight - H * ZY) / 2);
   st.classList.toggle("fillw", FILLW); st.classList.toggle("fillh", FILLH);
   $("#sizer").style.height = FILLW ? Math.ceil(H * ZS) + "px" : FILLH ? "1px" : "0"; $("#sizer").style.width = FILLH ? Math.ceil(W * ZS) + "px" : "1px";
   if (!FILLW) st.scrollTop = 0;
   if (!FILLH) st.scrollLeft = 0; else if (!st.dataset.cx) { st.dataset.cx = 1; st.scrollLeft = (W * ZS - st.clientWidth) / 2; }
   dev.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${ZX},${ZY})`;
-  DEVR = { x, y, w: W * ZX, h: Math.min(H * ZY, st.clientHeight - y) }; paintBd();
+  DEVR = { x, y, w: W * ZX, h: H * ZY }; paintBd();
   const land = G === "gs", wide = innerWidth > innerHeight;
   $("#rot").classList.toggle("on", MOB && matchMedia("(pointer: coarse)").matches && !land && wide && !ROTOFF[G]);
   $("#rottxt").textContent = land ? "Turn your phone sideways for a bigger view" : "Turn your phone upright for a bigger view";
@@ -974,7 +1003,7 @@ function raceCC(screen) {
   const chest = el("img", "abs bob", box(34, 12, 128, 101)); chest.src = IMG("cc-chest"); tile.appendChild(chest);
   tile.appendChild(el("div", "abs cc-label", box(0, 140, 196, 30) + `font-size:${N(26)};`, "Deep Dive Dash"));
   const tileBtn = el("div", "abs cc-btn", box(24, 195, 147, 53) + `font-size:${N(28)};display:grid;place-items:center;`, "Open"); tile.appendChild(tileBtn);
-  const badge = el("div", "abs", box(372, 470, 118, 34) + "background:#fff;border-radius:999px;display:flex;align-items:center;gap:4px;padding:0 6px;box-shadow:0 2px 0 #e7b9c8;");
+  const badge = el("div", "abs", box(354, 467, 136, 40) + "white-space:nowrap;justify-content:center;background:#fff;border-radius:999px;display:flex;align-items:center;gap:4px;padding:0 6px;box-shadow:0 2px 0 #e7b9c8;");
   badge.innerHTML = `<img src="${IMG("cc-heart-inf")}" style="height:${N(26)}"><span class="timer-cc" style="font-size:${N(20)}">1h free</span>`; sA.appendChild(badge);
   const bang = el("div", "abs", box(282, 477, 36, 36) + `border-radius:50%;background:#ff3b3b;color:#fff;display:grid;place-items:center;font-family:'Lilita One';font-size:${N(18)};box-shadow:0 0 0 2px #fff;`, "!"); sA.appendChild(bang);
   // live lives counter over the game's own heart
@@ -986,7 +1015,7 @@ function raceCC(screen) {
   const sB = el("div", "scr hide"); screen.appendChild(sB);
   sB.appendChild(Object.assign(el("img", "bg"), { src: IMG("cc-dash-join") }));
   const offer = el("div", "abs", box(30, 196, 480, 120) + "display:flex;align-items:center;justify-content:center;gap:12px;");
-  offer.innerHTML = `<div style="position:relative;width:${N(96)};height:${N(96)};flex:none"><div class="rays" style="inset:-60%"></div><img src="${IMG("cc-heart-inf")}" class="bob" style="position:absolute;inset:0;width:100%;height:100%"></div><div class="cc-body" style="font-size:${N(29)};text-align:left">Out of lives? Keep racing<br>with 1&nbsp;hour of unlimited&nbsp;lives!<div style="font-size:${N(21)};font-weight:600;opacity:.92;margin-top:4px">Race: <span id="ccrl">26 min</span> left. Free lives: 60 min from Start.</div></div>`;
+  offer.innerHTML = `<div style="position:relative;width:${N(96)};height:${N(96)};flex:none"><div class="rays" style="inset:-60%"></div><img src="${IMG("cc-heart-inf")}" class="bob" style="position:absolute;inset:0;width:100%;height:100%"></div><div class="cc-body" style="font-size:${N(29)};text-align:left">Keep racing with 1 hour of unlimited lives!<div style="font-size:${N(21)};font-weight:600;opacity:.92;margin-top:4px">Your free hour starts when you tap Start.</div></div>`;
   sB.appendChild(offer);
   // cover the screenshot's own "Expires in" line with the live race time, so only one race clock shows
   sB.appendChild(el("div", "abs", box(110, 1084, 320, 40) + `background:rgb(22,58,88);color:#fff;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-family:'Source Sans 3',sans-serif;font-weight:600;font-size:${N(22)};`, `Race ends in: <span id="ccrl2" style="margin-left:4px">26m</span>`));
@@ -1007,18 +1036,22 @@ function raceCC(screen) {
   });
   const simNote = el("div", "abs cc-mini", box(66, 1022, 410, 24) + `font-size:${N(15)}`, "Players 2 to 5 are simulated"); sC.appendChild(simNote);
   const play = el("div", "abs tap press glow", box(165, 1062, 210, 78) + "border-radius:40px;"); sC.appendChild(play);
+  let ccLevel = 106;
   // Screen D: a level, won or lost with the side buttons
   const sD = el("div", "scr hide"); screen.appendChild(sD);
   sD.appendChild(Object.assign(el("img", "bg"), { src: IMG("cc-level") }));
+  const ccStatus = el("div","abs",box(30,76,109,36)+`background:#266e70;color:white;font:700 ${N(22)} "Source Sans 3";border-radius:18px;display:grid;place-items:center;`);
+  sD.appendChild(ccStatus);
   sD.appendChild(el("div", "abs simtag", box(70, 226, 400, 40) + `font-size:${N(17)}`, "Level outcome simulated: use Win or Lose"));
   const core = raceCore({
     raceLen: 1800, raceStart: 240, raceBefore: true, points: () => [5, 3, 6, 2, 4, 7][(ST.wins || 0) % 6],
     hud() {
       const R = core ? core.R : { lives: 0, next: 1800 };
       const free = core && core.free();
+      ccStatus.textContent = ccLevel + " / ♥ " + (free ? "∞" : R.lives);
       heartN.textContent = free ? "∞" : R.lives; heartT.textContent = free ? mmss(Math.round(core.hourLeft())) : R.lives >= 5 ? "Full" : mmss(Math.round(R.next));
       const t = $("#cct"); if (t && core) t.textContent = core.free() ? mmss(Math.round(core.hourLeft())) : "00:00";
-      const rl = $("#ccrl"); if (rl && core) rl.textContent = Math.ceil(core.left() / 60) + " min"; const rl2 = $("#ccrl2"); if (rl2 && core) rl2.textContent = Math.ceil(core.left() / 60) + "m";
+      const rl2 = $("#ccrl2"); if (rl2 && core) rl2.textContent = Math.ceil(core.left() / 60) + "m";
       if (core) { const l = Math.round(core.left()); raceT.textContent = Math.floor(l / 60) + "m " + String(l % 60).padStart(2, "0") + "s"; }
       if (core && core.racing() && core.R.rt >= nextBeat) { nextBeat += 300; lb.rivals(); }
       chip.style.opacity = free ? 1 : 0; rib.style.opacity = free ? 1 : 0;
@@ -1037,8 +1070,8 @@ function raceCC(screen) {
     if (state === "B") later(() => {
       if (state === "B") guide({ at: startB, join:true, hand:false, pad:3, round:36, text:"Tap Start for 1 hour of free lives. Your race timer stays the same." });
     }, 480);
-    if (state === "C" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "C" && !core.R.raceOver && !TS.played) guide({ at: play, round: 40, hand:false, pad:4, text: "Free lives are on. Tap Play to score race points." }); }, 1300); }
-    else if (state === "C" && TS.c && !core.R.raceOver && !TS.played) guide({ at: play, round: 40, hand:false, pad:4, text: "Play to score race points." });
+    if (state === "C" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "C" && !core.R.raceOver && !TS.played) guide({ at: play, top:"29%", round: 40, hand:false, pad:4, text: "Free lives are on. Tap Play to score race points." }); }, 1300); }
+    else if (state === "C" && TS.c && !core.R.raceOver && !TS.played) guide({ at: play, top:"29%", round: 40, hand:false, pad:4, text: "Play to score race points." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "40%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); }
 
   }
@@ -1063,11 +1096,14 @@ function raceCC(screen) {
     }), 250);
   };
   function tryPlay() {
+    if(core.R.inLevel) return;
     if (!core.canPlay()) return outOfLives(screen, false, core);
     core.startLevel(); go("D");
   }
   play.onclick = tryPlay; playA.onclick = tryPlay;
   function result(win) {
+    if (!core.R.inLevel) return;
+    if (win) ccLevel++;
     const back = core.R.joined && !finished ? "C" : "A";
     const r = core.endLevel(win);
     if (core.R.pendingFinal) { core.flushFinal(); return; }
@@ -1101,6 +1137,14 @@ function raceGS(screen) {
   const heartNum = el("div", "abs gs-text", box(176, 13, 44, 38) + `font-size:${N(30)};display:flex;align-items:center;justify-content:center;`, "0"); sA.appendChild(heartNum);
   const hudT = el("div", "abs timer-gs", box(238, 14, 66, 34) + `font-size:${N(25)};display:flex;align-items:center;justify-content:center;`, "30:00"); sA.appendChild(hudT);
   const lvl = el("div", "abs tap press glow", box(1032, 440, 90, 85) + "border-radius:18px;"); sA.appendChild(lvl);
+  let level = 104;
+  const levelFace = el("div","abs gs-text",box(10,22,66,40) + `border-radius:45%;background:linear-gradient(#9c31e9,#8019cb);color:white;display:grid;place-items:center;font-size:${N(29)};-webkit-text-stroke:3px #451078;box-shadow:0 0 2px 1px #9221dc;`);
+  lvl.appendChild(levelFace);
+  const showLevel = () => {
+    levelFace.textContent = level;
+    lvl.setAttribute("aria-label","Play level " + level);
+    levelTag.textContent = "Level " + level + " · Choose Win or Lose";
+  };
   let lb = null, lbNote = null;
   // the offer card: shown because the player hit 0 lives on a Hard level
   const dim = el("div", "abs", "inset:0;background:rgba(10,14,30,.55);transition:opacity .4s;z-index:20"); sA.appendChild(dim);
@@ -1115,7 +1159,8 @@ function raceGS(screen) {
   const x = el("div", "abs tap press gs-x", box(556, 4, 58, 58) + `font-size:${N(34)}`, "✕"); card.appendChild(x);
   const sD = el("div", "scr hide"); screen.appendChild(sD);
   sD.appendChild(Object.assign(el("img", "bg"), { src: IMG("gs-level") }));
-  sD.appendChild(el("div", "abs simtag", box(433, 501, 380, 32) + `font-size:${N(18)}`, "Level outcome simulated: use Win or Lose"));
+  const levelTag = el("div","abs simtag",box(410,498,373,35) + `font-size:${N(20)}`);
+  sD.appendChild(levelTag); showLevel();
   let state = "A", nextBeat = 600, finished = false;
   const core = raceCore({
     raceLen: 3600, points: () => [6, 4, 8, 3, 5, 9][(ST.wins || 0) % 6],
@@ -1134,8 +1179,8 @@ function raceGS(screen) {
     unguide();
     if (finished || core.R.raceOver) return;
     if (state === "A" && !core.R.joined && card.isConnected && card.style.opacity !== "0") return once("a", () => guide({ at: start, round: 22, bubble: false }), 600);
-    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "A" && !core.R.raceOver && !TS.played) guide({ at: lvl, round: 18, text: "Tap the level. Activate power-ups to score race points.", small: NOTE() }); }, 1400); return; }
-    if (state === "A" && TS.c && !TS.played && core.R.joined) return guide({ at: lvl, round: 18, text: "Play the next level." });
+    if (state === "A" && core.R.joined && !TS.c) { TS.c = 1; later(() => { if (state === "A" && !core.R.raceOver && !TS.played) guide({ at: lvl, round: 18, hand:false, text: "Tap the level. Activate power-ups to score race points.", small: NOTE() }); }, 1400); return; }
+    if (state === "A" && TS.c && !TS.played && core.R.joined) return guide({ at: lvl, round: 18, hand:false, text: "Play the next level." });
     if (state === "D") { TS.played = 1; if (!TS.d) { TS.d = 1; guide({ dim: true, top: "36%", text: `Demo shortcut: finish this level with Win or Lose ${SAY.below()}.`, nudge: ["Win", "Lose"] }); } else nudgeCtrl(["Win", "Lose"]); return; }
 
   }
@@ -1157,12 +1202,17 @@ function raceGS(screen) {
     });
   };
   lvl.onclick = () => {
-    if (card.isConnected && card.style.opacity !== "0") return;
+    if (core.R.inLevel || (card.isConnected && card.style.opacity !== "0")) return;
     if (!core.canPlay()) return outOfLives(screen, true, core);
     core.startLevel(); go("D");
   };
   function result(win) {
+    if (!core.R.inLevel) return;
     const r = core.endLevel(win);
+    if (win) {
+      level++; showLevel();
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) levelFace.animate([{transform:"scale(.78)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],{delay:340,duration:380});
+    }
     if (core.R.pendingFinal) { core.flushFinal(); return; }
     go("A");
     if (win && r.pts) { const row = lb.add(r.pts); later(() => { const c = center(row, screen); floatText(screen, c.x + 100, c.y - 18, "+" + r.pts, "#1d6b17"); fxF().burst(c.x + 120, c.y, ["#ffd23f", "#7cff6b", "#fff"], 18, { speed: 3 }); }, 120); }
